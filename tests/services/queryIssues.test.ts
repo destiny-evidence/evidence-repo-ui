@@ -69,6 +69,7 @@ describe("findQueryIssue", () => {
     ["HIV/AIDS AND (TB/HIV OR malaria)", slashIn("HIV/AIDS")],
     ["HIV/AIDS AND (TB/HIV OR malaria", slashIn("HIV/AIDS")],
     ["HIV/AIDS OR \"HIV/AIDS\"", slashIn("HIV/AIDS")],
+    ["/a/ HIV/AIDS", slashIn("HIV/AIDS")],
     ["\"phonics AND", QUOTE_UNCLOSED],
   ])("%j gives its note", (q, expected) => {
     expect(findQueryIssue(q)).toEqual(expected);
@@ -87,6 +88,7 @@ describe("findQueryIssue", () => {
     "\"say \\\"hi\\\" now\"",
     "\\(phonics",
     "“curly only”",
+    "/a\\\\/b/",
     "phonics AND NOT reading",
     "phonics AND (NOT reading)",
     "phonics and",

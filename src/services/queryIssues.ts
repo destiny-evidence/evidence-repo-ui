@@ -109,7 +109,17 @@ function mask(q: string): { masked: string; brokenRegexSlash: number } {
     // The parser reads /…/ as a regex wherever it appears, like a phrase.
     if (c === '"' || c === "/") {
       let close = i + 1;
-      while (close < q.length && q[close] !== c) close += q[close] === "\\" ? 2 : 1;
+      if (c === '"') {
+        while (close < q.length && q[close] !== c) close += q[close] === "\\" ? 2 : 1;
+      } else {
+        // Lucene ends a regex at its first / with no \ before it, failing that at its last /.
+        close = q.length;
+        for (let k = i + 1; k < q.length; k++) {
+          if (q[k] !== "/") continue;
+          close = k;
+          if (q[k - 1] !== "\\") break;
+        }
+      }
       // An unclosed delimiter masks nothing, so the text after it is still checked.
       if (close < q.length) {
         // Opened mid-word, the user meant a term like HIV/AIDS, not a regex.
