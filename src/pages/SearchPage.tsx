@@ -11,7 +11,7 @@ import {
   type SortOption,
 } from "@/services/searchParams";
 import { navigate } from "@/services/navigation";
-import { findQueryIssue, spokenIssue, UNREADABLE_QUERY } from "@/services/queryIssues";
+import { findQueryIssue, spokenIssue, UNREADABLE_QUERY, type QueryIssue } from "@/services/queryIssues";
 import { ApiError } from "@/api/client";
 import { track, trackSiteSearch } from "@/analytics/matomo";
 import {
@@ -209,14 +209,16 @@ function SearchPageInner({ community }: { community: Community }) {
   const rejectedIssue = rejected ? findQueryIssue(params.q) ?? UNREADABLE_QUERY : null;
   const draftIsSent = draft.draftQ.trim() === params.q;
   const settled = draftIsSent && !results.loading;
+  const [checking, setChecking] = useState(false);
   // The backend's verdict on the sent query wins; otherwise the sent query is always checked, and
   // a draft only after a blur. While a note shows, checks follow the edits until a fix silences them.
-  const [checking, setChecking] = useState(false);
-  const queryIssue =
-    settled && rejectedIssue ? rejectedIssue
-    : settled && results.error === null ? null
-    : checking || draftIsSent ? findQueryIssue(draft.draftQ)
-    : null;
+  function shownIssue(): QueryIssue | null {
+    if (settled && rejectedIssue) return rejectedIssue;
+    if (settled && results.error === null) return null;
+    if (checking || draftIsSent) return findQueryIssue(draft.draftQ);
+    return null;
+  }
+  const queryIssue = shownIssue();
   const exportJob = useSearchExport();
   const ai = useAiSummaryContext();
 
