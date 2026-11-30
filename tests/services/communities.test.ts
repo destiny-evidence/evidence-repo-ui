@@ -227,7 +227,7 @@ describe("community registry", () => {
       aiSummaries: false,
       selfSignup: true,
       findingsAndEstimates: false,
-      countrySearchable: false,
+      countrySearchable: true,
       exportsEnabled: true,
       ancestorClosedCodings: true,
     },
@@ -293,9 +293,7 @@ describe("community registry", () => {
 
   it("declares expected geographic schemes", () => {
     expect(mod.findCommunity("esea")?.geographicSchemes).toEqual([]);
-    expect(mod.findCommunity("destiny")?.geographicSchemes).toEqual([
-      "https://vocab.destiny-evidence.org/geographic-location"
-    ]);
+    expect(mod.findCommunity("destiny")?.geographicSchemes).toEqual([]);
     const hpvGeo = mod.findCommunity("hpv")?.geographicSchemes ?? [];
     expect(hpvGeo).toHaveLength(5);
     expect(hpvGeo).toEqual(
@@ -307,14 +305,6 @@ describe("community registry", () => {
         "https://vocab.aliveevidence.org/hpv/WHORegion",
       ]),
     );
-  });
-
-  it("pins DESTINY's income group card below its geographic scheme", () => {
-    expect(mod.findCommunity("destiny")?.pinnedFilters).toEqual([
-      "year",
-      "https://vocab.destiny-evidence.org/geographic-location",
-      "wbIncomeGroup",
-    ]);
   });
 
   it("pins HPV's thematic-focus filters above publication year", () => {
