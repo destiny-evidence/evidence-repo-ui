@@ -48,11 +48,11 @@ describe("AppShell header", () => {
     expect(screen.getByText("Education")).toBeInTheDocument();
   });
 
-  test("shows a community's logo in place of its name and the E mark", () => {
+  test("shows a community's logo in place of the E mark, with its name after it for high contrast", () => {
     history.replaceState(null, "", "/destiny");
     renderShell();
-    expect(screen.getByRole("img", { name: "DESTINY" })).toBeInTheDocument();
-    expect(screen.queryByText("DESTINY")).not.toBeInTheDocument();
+    const logo = screen.getByRole("img", { name: "DESTINY" });
+    expect(logo.nextElementSibling).toHaveTextContent("DESTINY");
     expect(screen.queryByText("E")).not.toBeInTheDocument();
   });
 

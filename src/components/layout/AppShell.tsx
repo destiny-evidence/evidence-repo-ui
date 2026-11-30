@@ -72,16 +72,15 @@ export function AppShell({ children }: AppShellProps) {
           )}
           <span class="app-header__brand-text">
             <span class="app-header__brand-name">Evidence Repository</span>
-            {community?.logo ? (
+            {community?.logo && (
               <img
                 class="app-header__brand-logo"
                 src={community.logo}
                 alt={community.name}
               />
-            ) : (
-              community && (
-                <span class="app-header__brand-community">{community.name}</span>
-              )
+            )}
+            {community && (
+              <span class="app-header__brand-community">{community.name}</span>
             )}
           </span>
         </a>
