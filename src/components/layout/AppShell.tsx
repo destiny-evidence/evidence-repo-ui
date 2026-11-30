@@ -67,11 +67,21 @@ export function AppShell({ children }: AppShellProps) {
     <SiteFrame>
       <header class="app-header">
         <a href={brandHref} class="app-header__brand">
-          <span class="app-header__logo-mark" aria-hidden="true">E</span>
+          {!community?.logo && (
+            <span class="app-header__logo-mark" aria-hidden="true">E</span>
+          )}
           <span class="app-header__brand-text">
             <span class="app-header__brand-name">Evidence Repository</span>
-            {community && (
-              <span class="app-header__brand-community">{community.name}</span>
+            {community?.logo ? (
+              <img
+                class="app-header__brand-logo"
+                src={community.logo}
+                alt={community.name}
+              />
+            ) : (
+              community && (
+                <span class="app-header__brand-community">{community.name}</span>
+              )
             )}
           </span>
         </a>

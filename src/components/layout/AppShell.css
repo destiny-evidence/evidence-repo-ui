@@ -49,6 +49,12 @@
   font-weight: 400;
 }
 
+.app-header__brand-logo {
+  align-self: flex-start;
+  height: 14px;
+  margin-top: var(--spacing-xs);
+}
+
 .app-header__brand:hover .app-header__brand-name {
   color: var(--color-accent);
 }
