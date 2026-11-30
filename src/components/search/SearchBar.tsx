@@ -35,9 +35,11 @@ export function SearchBar({
     const release = () => (pressing.current = false);
     document.addEventListener("pointerdown", press, true);
     document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", release, true);
     return () => {
       document.removeEventListener("pointerdown", press, true);
       document.removeEventListener("pointerup", release, true);
+      document.removeEventListener("pointercancel", release, true);
     };
   }, []);
 
@@ -45,7 +47,13 @@ export function SearchBar({
     setFocused(false);
     if (!pressing.current) return onBlur();
     // A note shown mid-press moves the content below, and the release misses its target.
-    document.addEventListener("pointerup", () => setTimeout(onBlur), { once: true });
+    const ended = new AbortController();
+    const settle = () => {
+      ended.abort();
+      setTimeout(onBlur);
+    };
+    document.addEventListener("pointerup", settle, { signal: ended.signal });
+    document.addEventListener("pointercancel", settle, { signal: ended.signal });
   }
 
   function handleSubmit(e?: Event) {

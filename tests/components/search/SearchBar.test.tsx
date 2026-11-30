@@ -129,6 +129,22 @@ describe("SearchBar", () => {
       vi.useRealTimers();
     });
 
+    test("a press the browser cancels, as when a touch turns into a scroll, ends like a release", () => {
+      const props = renderBar();
+      vi.useFakeTimers();
+      fireEvent(document.body, new Event("pointerdown", { bubbles: true }));
+      fireEvent.blur(screen.getByRole("searchbox"));
+      fireEvent(document.body, new Event("pointercancel", { bubbles: true }));
+      vi.runAllTimers();
+      expect(props.onBlur).toHaveBeenCalledTimes(1);
+      fireEvent.blur(screen.getByRole("searchbox"));
+      expect(props.onBlur).toHaveBeenCalledTimes(2);
+      fireEvent(document.body, new Event("pointerup", { bubbles: true }));
+      vi.runAllTimers();
+      expect(props.onBlur).toHaveBeenCalledTimes(2);
+      vi.useRealTimers();
+    });
+
     test("a note without a body is read as its title alone", () => {
       renderBar({ issue: { title: "Title text" } });
       expect(screen.getByRole("status").textContent).toBe("Title text");
