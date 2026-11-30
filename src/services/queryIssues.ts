@@ -29,11 +29,11 @@ const MIXED_QUOTES: QueryIssue = {
 const QUOTE_UNCLOSED: QueryIssue = {
   title: "A phrase is missing its closing quote",
 };
-const endsWithOperator = (where: string, op: string): QueryIssue => ({
+const endsWithOperator = (op: string, where: string): QueryIssue => ({
   title: `${where} can’t end with ${op}`,
   body: "Add a term after it or remove it.",
 });
-const startsWithOperator = (where: string, op: string): QueryIssue => ({
+const startsWithOperator = (op: string, where: string): QueryIssue => ({
   title: `${where} can’t start with ${op}`,
   body: "Only NOT can go first.",
 });
@@ -145,19 +145,20 @@ export function findQueryIssue(q: string): QueryIssue | null {
 
   const tokens = masked.match(TOKEN) ?? [];
   const last = tokens.at(-1);
-  if (isOperator(last)) return endsWithOperator("The query", last);
+  if (isOperator(last)) return endsWithOperator(last, "The query");
   const first = tokens[0];
-  if (joinsTerms(first)) return startsWithOperator("The query", first);
+  if (joinsTerms(first)) return startsWithOperator(first, "The query");
   for (let t = 1; t < tokens.length; t++) {
     const a = tokens[t - 1];
     const b = tokens[t];
     if (isOperator(a) && joinsTerms(b)) return adjacentOperators(a, b);
   }
+  // A pass of its own, so a doubled operator at a bracket's edge is named as the pair.
   for (let t = 1; t < tokens.length; t++) {
     const a = tokens[t - 1];
     const b = tokens[t];
-    if (a === "(" && joinsTerms(b)) return startsWithOperator("A bracket", b);
-    if (isOperator(a) && b === ")") return endsWithOperator("A bracket", a);
+    if (a === "(" && joinsTerms(b)) return startsWithOperator(b, "A bracket");
+    if (isOperator(a) && b === ")") return endsWithOperator(a, "A bracket");
   }
 
   for (let k = masked.indexOf(":"); k !== -1; k = masked.indexOf(":", k + 1)) {
