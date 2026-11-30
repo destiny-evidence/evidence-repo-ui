@@ -16,12 +16,12 @@ const MIXED_QUOTES = {
 const QUOTE_UNCLOSED = {
   title: "A phrase is missing its closing quote",
 };
-const endsWith = (op: string) => ({
-  title: `The query can’t end with ${op}`,
+const endsWith = (op: string, where = "The query") => ({
+  title: `${where} can’t end with ${op}`,
   body: "Add a term after it or remove it.",
 });
-const startsWith = (op: string) => ({
-  title: `The query can’t start with ${op}`,
+const startsWith = (op: string, where = "The query") => ({
+  title: `${where} can’t start with ${op}`,
   body: "Only NOT can go first.",
 });
 const adjacent = (a: string, b: string) => ({
@@ -53,6 +53,10 @@ describe("findQueryIssue", () => {
     ["phonics AND OR reading", adjacent("AND", "OR")],
     ["phonics NOT AND reading", adjacent("NOT", "AND")],
     ["phonics (AND OR reading)", adjacent("AND", "OR")],
+    ["(AND phonics)", startsWith("AND", "A bracket")],
+    ["phonics AND (OR reading)", startsWith("OR", "A bracket")],
+    ["(phonics AND)", endsWith("AND", "A bracket")],
+    ["phonics (reading NOT) OR spelling", endsWith("NOT", "A bracket")],
     ["Survey (EGRA): Final", COLON],
     ["title: ", COLON],
     ["phonics AND :reading", COLON],
@@ -84,6 +88,7 @@ describe("findQueryIssue", () => {
     "\\(phonics",
     "“curly only”",
     "phonics AND NOT reading",
+    "phonics AND (NOT reading)",
     "phonics and",
     "\"exact phrase\" OR phonics",
     "word : subtitle",

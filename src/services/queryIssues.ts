@@ -29,12 +29,12 @@ const MIXED_QUOTES: QueryIssue = {
 const QUOTE_UNCLOSED: QueryIssue = {
   title: "A phrase is missing its closing quote",
 };
-const endsWithOperator = (op: string): QueryIssue => ({
-  title: `The query can’t end with ${op}`,
+const endsWithOperator = (where: string, op: string): QueryIssue => ({
+  title: `${where} can’t end with ${op}`,
   body: "Add a term after it or remove it.",
 });
-const startsWithOperator = (op: string): QueryIssue => ({
-  title: `The query can’t start with ${op}`,
+const startsWithOperator = (where: string, op: string): QueryIssue => ({
+  title: `${where} can’t start with ${op}`,
   body: "Only NOT can go first.",
 });
 const adjacentOperators = (a: string, b: string): QueryIssue => ({
@@ -145,13 +145,19 @@ export function findQueryIssue(q: string): QueryIssue | null {
 
   const tokens = masked.match(TOKEN) ?? [];
   const last = tokens.at(-1);
-  if (isOperator(last)) return endsWithOperator(last);
+  if (isOperator(last)) return endsWithOperator("The query", last);
   const first = tokens[0];
-  if (joinsTerms(first)) return startsWithOperator(first);
+  if (joinsTerms(first)) return startsWithOperator("The query", first);
   for (let t = 1; t < tokens.length; t++) {
     const a = tokens[t - 1];
     const b = tokens[t];
     if (isOperator(a) && joinsTerms(b)) return adjacentOperators(a, b);
+  }
+  for (let t = 1; t < tokens.length; t++) {
+    const a = tokens[t - 1];
+    const b = tokens[t];
+    if (a === "(" && joinsTerms(b)) return startsWithOperator("A bracket", b);
+    if (isOperator(a) && b === ")") return endsWithOperator("A bracket", a);
   }
 
   for (let k = masked.indexOf(":"); k !== -1; k = masked.indexOf(":", k + 1)) {
