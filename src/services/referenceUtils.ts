@@ -28,13 +28,19 @@ export function first(v: unknown): unknown {
   return Array.isArray(v) ? v[0] : v;
 }
 
+// The value of an evrepo term on a linked-data node, under its bare name or,
+// when absent, its `evrepo:` compact IRI.
+export function readTerm(node: Record<string, unknown>, term: string): unknown {
+  return node[term] ?? node[`evrepo:${term}`];
+}
+
 // The investigation node of a linked-data `data` dict: `hasInvestigation` when
 // present (dict or array-wrapped, take first), else the dict itself
 // (vocabularies that omit the wrapper).
 export function getInvestigation(
   data: Record<string, unknown>,
 ): Record<string, unknown> {
-  const inv = first(data["hasInvestigation"]);
+  const inv = first(readTerm(data, "hasInvestigation"));
   return isDict(inv) ? inv : data;
 }
 

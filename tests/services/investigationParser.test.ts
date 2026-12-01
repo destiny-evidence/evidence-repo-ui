@@ -219,6 +219,24 @@ describe("parseInvestigation", () => {
     ]);
   });
 
+  test("resolves applied concepts under evrepo-prefixed keys", () => {
+    const data = {
+      "@context": "https://vocab.esea.education/context/v1.jsonld",
+      "@type": "LinkedDataEnhancement",
+      "evrepo:hasInvestigation": {
+        "@type": "Investigation",
+        "evrepo:hasAppliedConcept": "https://vocab.esea.education/C00086",
+      },
+    };
+    const result = parseInvestigation(data, PREFIXES, LABELS);
+    expect(result.appliedConcepts).toEqual([
+      {
+        uri: "https://vocab.esea.education/C00086",
+        label: "Cooperative Learning",
+      },
+    ]);
+  });
+
   test("extractIsRetracted returns true when set", () => {
     const data = makeData({ isRetracted: true });
     expect(extractIsRetracted(data)).toBe(true);

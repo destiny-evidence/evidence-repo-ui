@@ -172,6 +172,18 @@ variable "destiny_context_url" {
   default     = "https://vocab.evidence-repository.org/published/01a0899b-90a8-714e-87c0-7b00fff5a29f/1.0/context.jsonld"
 }
 
+variable "gpd_vocabulary_url" {
+  description = "URL of the GPD community's published SKOS vocabulary (.jsonld)"
+  type        = string
+  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/1.1/vocabulary.jsonld"
+}
+
+variable "gpd_context_url" {
+  description = "URL of the GPD community's JSON-LD @context (.jsonld)"
+  type        = string
+  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/1.1/context.jsonld"
+}
+
 variable "esea_extra_vocabulary_ids" {
   description = "Comma-separated published vocabulary IDs, beyond the one in esea_vocabulary_url, whose linked data the ESEA community displays (e.g. staging test vocabularies)"
   type        = string
@@ -186,6 +198,12 @@ variable "hpv_extra_vocabulary_ids" {
 
 variable "destiny_extra_vocabulary_ids" {
   description = "Comma-separated published vocabulary IDs, beyond the one in destiny_vocabulary_url, whose linked data the DESTINY community displays (e.g. staging test vocabularies)"
+  type        = string
+  default     = ""
+}
+
+variable "gpd_extra_vocabulary_ids" {
+  description = "Comma-separated published vocabulary IDs, beyond the one in gpd_vocabulary_url, whose linked data the GPD community displays (e.g. staging test vocabularies)"
   type        = string
   default     = ""
 }

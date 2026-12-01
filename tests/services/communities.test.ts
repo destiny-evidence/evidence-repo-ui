@@ -22,12 +22,16 @@ const ENV = {
   VITE_DESTINY_VOCABULARY_URL:
     "https://vocab.example/published/dst-id/1.0/vocabulary.jsonld",
   VITE_DESTINY_CONTEXT_URL: "https://vocab.example/dst-ctx",
+  VITE_GPD_VOCABULARY_URL:
+    "https://vocab.example/published/gpd-id/1.0/vocabulary.jsonld",
+  VITE_GPD_CONTEXT_URL: "https://vocab.example/gpd-ctx",
 } as const;
 
 const EXTRA_VOCABULARY_ID_VARS = [
   "VITE_ESEA_EXTRA_VOCABULARY_IDS",
   "VITE_HPV_EXTRA_VOCABULARY_IDS",
   "VITE_DESTINY_EXTRA_VOCABULARY_IDS",
+  "VITE_GPD_EXTRA_VOCABULARY_IDS",
 ] as const;
 
 function stubValidEnv() {
@@ -56,6 +60,7 @@ describe("communities env validation", () => {
     "VITE_ESEA_VOCABULARY_URL",
     "VITE_HPV_VOCABULARY_URL",
     "VITE_DESTINY_VOCABULARY_URL",
+    "VITE_GPD_VOCABULARY_URL",
   ])("throws when %s is not a published vocabulary URL", async (name) => {
     vi.stubEnv(name, "https://vocab.example/vocabulary.jsonld");
     await expect(import("@/services/communities")).rejects.toThrow(
@@ -78,6 +83,7 @@ describe("community extra vocabulary IDs", () => {
     { slug: "esea", name: "VITE_ESEA_EXTRA_VOCABULARY_IDS", ownId: "esea-id" },
     { slug: "hpv", name: "VITE_HPV_EXTRA_VOCABULARY_IDS", ownId: "hpv-id" },
     { slug: "destiny", name: "VITE_DESTINY_EXTRA_VOCABULARY_IDS", ownId: "dst-id" },
+    { slug: "gpd", name: "VITE_GPD_EXTRA_VOCABULARY_IDS", ownId: "gpd-id" },
   ])("appends $name to $slug's vocabulary IDs", async ({ slug, name, ownId }) => {
     vi.stubEnv(name, " test-a, ,test-b ,");
     const mod = await import("@/services/communities");
@@ -135,6 +141,15 @@ describe("community registry", () => {
       contextUrl: ENV.VITE_DESTINY_CONTEXT_URL,
       countNoun: "investigations",
       corpusDescriptor: "climate and health research",
+    },
+    {
+      slug: "gpd",
+      name: "Global Policing Database",
+      vocabularyUrl: ENV.VITE_GPD_VOCABULARY_URL,
+      vocabularyIds: ["gpd-id"],
+      contextUrl: ENV.VITE_GPD_CONTEXT_URL,
+      countNoun: "investigations",
+      corpusDescriptor: "policing research",
     },
   ])(
     "resolves $slug with its URLs and copy",
@@ -230,6 +245,15 @@ describe("community registry", () => {
       countrySearchable: true,
       exportsEnabled: true,
       ancestorClosedCodings: true,
+    },
+    {
+      slug: "gpd",
+      aiSummaries: false,
+      selfSignup: false,
+      findingsAndEstimates: false,
+      countrySearchable: false,
+      exportsEnabled: false,
+      ancestorClosedCodings: false,
     },
   ])("gates features for $slug", ({ slug, ...features }) => {
     expect(mod.findCommunity(slug)?.features).toMatchObject(features);

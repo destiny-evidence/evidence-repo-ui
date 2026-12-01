@@ -1,5 +1,11 @@
 import { expandCompactUri } from "./vocabulary/contextService";
-import { ensureArray, first, getInvestigation, isDict } from "./referenceUtils";
+import {
+  ensureArray,
+  first,
+  getInvestigation,
+  isDict,
+  readTerm,
+} from "./referenceUtils";
 import type {
   InvestigationData,
   CodedAnnotation,
@@ -305,7 +311,7 @@ export function parseAppliedConcepts(
   prefixes: Map<string, string>,
   labels: Map<string, string>,
 ): ResolvedConcept[] {
-  const items = ensureArray(investigation["hasAppliedConcept"]);
+  const items = ensureArray(readTerm(investigation, "hasAppliedConcept"));
   return items
     .map((v) => resolveConceptRef(v, prefixes, labels))
     .filter((c): c is ResolvedConcept => c !== undefined);

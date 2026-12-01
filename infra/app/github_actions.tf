@@ -208,6 +208,20 @@ resource "github_actions_environment_variable" "vite_destiny_context_url" {
   value         = var.destiny_context_url
 }
 
+resource "github_actions_environment_variable" "vite_gpd_vocabulary_url" {
+  repository    = github_repository_environment.environment.repository
+  environment   = github_repository_environment.environment.environment
+  variable_name = "VITE_GPD_VOCABULARY_URL"
+  value         = var.gpd_vocabulary_url
+}
+
+resource "github_actions_environment_variable" "vite_gpd_context_url" {
+  repository    = github_repository_environment.environment.repository
+  environment   = github_repository_environment.environment.environment
+  variable_name = "VITE_GPD_CONTEXT_URL"
+  value         = var.gpd_context_url
+}
+
 resource "github_actions_environment_variable" "vite_esea_extra_vocabulary_ids" {
   count         = var.esea_extra_vocabulary_ids != "" ? 1 : 0
   repository    = github_repository_environment.environment.repository
@@ -230,6 +244,14 @@ resource "github_actions_environment_variable" "vite_destiny_extra_vocabulary_id
   environment   = github_repository_environment.environment.environment
   variable_name = "VITE_DESTINY_EXTRA_VOCABULARY_IDS"
   value         = var.destiny_extra_vocabulary_ids
+}
+
+resource "github_actions_environment_variable" "vite_gpd_extra_vocabulary_ids" {
+  count         = var.gpd_extra_vocabulary_ids != "" ? 1 : 0
+  repository    = github_repository_environment.environment.repository
+  environment   = github_repository_environment.environment.environment
+  variable_name = "VITE_GPD_EXTRA_VOCABULARY_IDS"
+  value         = var.gpd_extra_vocabulary_ids
 }
 
 resource "github_actions_environment_variable" "frontdoor_resource_group" {
