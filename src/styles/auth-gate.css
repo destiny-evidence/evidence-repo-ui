@@ -16,6 +16,10 @@
   text-align: center;
 }
 
+.auth-gate__logo {
+  height: 32px;
+}
+
 .auth-gate__retry,
 .auth-gate__button {
   font-size: var(--font-size-base);

@@ -2,6 +2,7 @@ import { render } from "preact";
 import { App } from "./App";
 import { initMatomo, initSpaPageviews, trackSpaPageView } from "./analytics/matomo";
 import { AuthError, Landing, Loading } from "./auth/AuthGate";
+import { CommunityProvider } from "./community/CommunityContext";
 import { SiteFrame } from "./components/layout/SiteFrame";
 import { initKeycloak } from "./auth/keycloak";
 import { MATOMO_SITE_ID, MATOMO_URL } from "./config";
@@ -45,7 +46,16 @@ if (isReservedPath()) {
 } else {
   initKeycloak()
     .then((authenticated) => {
-      render(authenticated ? <App /> : <Landing />, root);
+      render(
+        authenticated ? (
+          <App />
+        ) : (
+          <CommunityProvider>
+            <Landing />
+          </CommunityProvider>
+        ),
+        root,
+      );
       trackSpaPageView();
     })
     .catch((err) => {

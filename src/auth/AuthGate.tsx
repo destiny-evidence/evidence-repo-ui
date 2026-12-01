@@ -1,10 +1,16 @@
 import { Spinner } from "@/components/common/Spinner";
+import { CommunityName } from "@/components/common/CommunityName";
+import { useCommunity } from "@/community/CommunityContext";
 import { login, register } from "./keycloak";
 
 export function Landing() {
+  const community = useCommunity();
   return (
     <div class="auth-gate">
       <div class="auth-gate__panel">
+        {community?.logo && (
+          <CommunityName community={community} logoClass="auth-gate__logo" />
+        )}
         <p>Welcome to the Evidence Repository.</p>
         <div class="auth-gate__actions">
           <button

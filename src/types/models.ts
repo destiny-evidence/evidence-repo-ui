@@ -118,6 +118,8 @@ export interface Community {
   // community, in order.
   exportIdentifiers?: readonly IdentifierColumn[];
   externalResources?: ExternalResource[];
+  // Image URL shown in the header in place of the name and the "E" mark.
+  logo?: string;
 }
 
 export type Visibility = "public" | "restricted" | "hidden";

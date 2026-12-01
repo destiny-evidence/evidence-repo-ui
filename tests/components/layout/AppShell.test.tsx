@@ -41,10 +41,19 @@ describe("AppShell header", () => {
     expect(keycloak.logout).toHaveBeenCalled();
   });
 
-  test("renders the community name in the brand when on a community route", () => {
+  test("renders the E mark and community name in the brand when on a community route", () => {
     history.replaceState(null, "", "/esea");
     renderShell();
+    expect(screen.getByText("E")).toBeInTheDocument();
     expect(screen.getByText("Education")).toBeInTheDocument();
+  });
+
+  test("shows a community's logo in place of the E mark, with its name after it for high contrast", () => {
+    history.replaceState(null, "", "/destiny");
+    renderShell();
+    const logo = screen.getByRole("img", { name: "DESTINY" });
+    expect(logo.nextElementSibling).toHaveTextContent("DESTINY");
+    expect(screen.queryByText("E")).not.toBeInTheDocument();
   });
 
   test("omits the community name when not on a community route", () => {
