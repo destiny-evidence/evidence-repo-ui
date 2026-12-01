@@ -263,6 +263,34 @@ const COMMUNITIES: Community[] = [
     }),
     externalResources: [],
   },
+  {
+    slug: "gpd",
+    name: "Global Policing Database",
+    listed: false,
+    defaultAnnotations: ["domain-inclusion/gpd"],
+    ...vocabulary(
+      "VITE_GPD_VOCABULARY_URL",
+      import.meta.env.VITE_GPD_VOCABULARY_URL,
+      import.meta.env.VITE_GPD_EXTRA_VOCABULARY_IDS,
+    ),
+    contextUrl: requireEnv(
+      "VITE_GPD_CONTEXT_URL",
+      import.meta.env.VITE_GPD_CONTEXT_URL,
+    ),
+    filterExcludedSchemes: [],
+    pillExcludedSchemes: [],
+    geographicSchemes: [],
+    features: {
+      ...DEFAULT_FEATURES,
+      findingsAndEstimates: false,
+      countrySearchable: false,
+    },
+    evidenceMapRenderLimits: DEFAULT_EVIDENCE_MAP_RENDER_LIMITS,
+    copy: buildCopy("Global Policing Database", {
+      corpusDescriptor: "policing research",
+    }),
+    externalResources: [],
+  },
 ];
 
 // findCommunity normalises lookups to lowercase, so an uppercase registered slug would be unreachable.

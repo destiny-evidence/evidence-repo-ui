@@ -17,6 +17,11 @@ vi.stubEnv(
   "https://test.example/published/test-vocab/3.0/vocabulary.jsonld",
 );
 vi.stubEnv("VITE_DESTINY_CONTEXT_URL", "https://test.example/dest-context");
+vi.stubEnv(
+  "VITE_GPD_VOCABULARY_URL",
+  "https://test.example/published/test-vocab/4.0/vocabulary.jsonld",
+);
+vi.stubEnv("VITE_GPD_CONTEXT_URL", "https://test.example/gpd-context");
 vi.stubEnv("VITE_KEYCLOAK_URL", "https://kc.test.example");
 vi.stubEnv("VITE_KEYCLOAK_REALM", "test-realm");
 vi.stubEnv("VITE_KEYCLOAK_CLIENT_ID", "test-client");
