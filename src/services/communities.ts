@@ -62,9 +62,6 @@ const DOI_IDENTIFIER: IdentifierColumn = { header: "DOI", type: "doi" };
 // scheme URIs to match inScheme. Ordered specific → broad: the country, then its
 // classification, then the regional groupings (alphabetical) — the order they
 // group in as filter cards.
-const DESTINY_GEO_SCHEME =
-  "https://vocab.destiny-evidence.org/geographic-location";
-
 const HPV_GEO_SCHEMES = [
   "https://vocab.aliveevidence.org/hpv/Country",
   "https://vocab.aliveevidence.org/hpv/CountryClassification",
@@ -235,14 +232,12 @@ const COMMUNITIES: Community[] = [
     ),
     filterExcludedSchemes: [],
     pillExcludedSchemes: [],
-    geographicSchemes: [DESTINY_GEO_SCHEME],
-    pinnedFilters: ["year", DESTINY_GEO_SCHEME, "wbIncomeGroup"],
+    geographicSchemes: [],
     searchDefaults: { endYear: new Date().getFullYear() + 1 },
     features: {
       ...DEFAULT_FEATURES,
       selfSignup: true,
       findingsAndEstimates: false,
-      countrySearchable: false,
       exportsEnabled: true,
       ancestorClosedCodings: true,
     },
