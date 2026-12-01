@@ -529,6 +529,12 @@ describe("getInvestigation", () => {
     });
   });
 
+  test("unwraps an evrepo-prefixed hasInvestigation", () => {
+    expect(
+      getInvestigation({ "evrepo:hasInvestigation": { marker: "inv" } }),
+    ).toEqual({ marker: "inv" });
+  });
+
   test("falls back to the root when the wrapper is omitted", () => {
     const root = { studyDesign: { "@id": "esea:C1" } };
     expect(getInvestigation(root)).toBe(root);
