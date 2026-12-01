@@ -285,6 +285,16 @@ const COMMUNITIES: Community[] = [
       findingsAndEstimates: false,
       countrySearchable: false,
     },
+    defaultEvidenceMapAxes: {
+      row: {
+        kind: "scheme",
+        schemeUri: "https://vocab.gpd.org/intervention-category/",
+      },
+      column: {
+        kind: "scheme",
+        schemeUri: "https://vocab.gpd.org/outcome-measures/",
+      },
+    },
     evidenceMapRenderLimits: DEFAULT_EVIDENCE_MAP_RENDER_LIMITS,
     copy: buildCopy("Global Policing Database", {
       corpusDescriptor: "policing research",
