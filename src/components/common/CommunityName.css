@@ -1,0 +1,14 @@
+.community-name__logo + .community-name__text {
+  display: none;
+}
+
+/* Forced colours repaint text but not images, so high contrast gets the name as text. */
+@media (forced-colors: active) {
+  .community-name__logo {
+    display: none;
+  }
+
+  .community-name__logo + .community-name__text {
+    display: block;
+  }
+}

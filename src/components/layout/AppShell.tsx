@@ -7,6 +7,7 @@ import { useCommunity } from "@/community/CommunityContext";
 import { FeedbackLink } from "@/components/feedback/FeedbackLink";
 import { MenuIcon, NewTabLinkIcon } from "@/components/common/icons";
 import { NewTabLink } from "@/components/common/NewTabLink";
+import { CommunityName } from "@/components/common/CommunityName";
 import { ResourcesMenu } from "./ResourcesMenu";
 import { VisualiseNavMenu } from "./VisualiseNavMenu";
 import { SiteFrame } from "./SiteFrame";
@@ -72,15 +73,12 @@ export function AppShell({ children }: AppShellProps) {
           )}
           <span class="app-header__brand-text">
             <span class="app-header__brand-name">Evidence Repository</span>
-            {community?.logo && (
-              <img
-                class="app-header__brand-logo"
-                src={community.logo}
-                alt={community.name}
-              />
-            )}
             {community && (
-              <span class="app-header__brand-community">{community.name}</span>
+              <CommunityName
+                community={community}
+                logoClass="app-header__brand-logo"
+                nameClass="app-header__brand-community"
+              />
             )}
           </span>
         </a>

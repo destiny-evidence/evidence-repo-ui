@@ -2,6 +2,16 @@ import { describe, test, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/preact";
 import { AuthError, Landing, Loading } from "@/auth/AuthGate";
 import { login, register } from "@/auth/keycloak";
+import { CommunityProvider } from "@/community/CommunityContext";
+
+function renderLanding(path: string) {
+  history.replaceState(null, "", path);
+  render(
+    <CommunityProvider>
+      <Landing />
+    </CommunityProvider>,
+  );
+}
 
 describe("AuthGate", () => {
   test("Loading shows an animated spinner", () => {
@@ -16,17 +26,28 @@ describe("AuthGate", () => {
     });
 
     test("Sign in triggers keycloak login", () => {
-      render(<Landing />);
+      renderLanding("/hpv");
       screen.getByRole("button", { name: "Sign in" }).click();
       expect(login).toHaveBeenCalledOnce();
       expect(register).not.toHaveBeenCalled();
     });
 
     test("Create account triggers keycloak registration", () => {
-      render(<Landing />);
+      renderLanding("/hpv");
       screen.getByRole("button", { name: "Create account" }).click();
       expect(register).toHaveBeenCalledOnce();
       expect(login).not.toHaveBeenCalled();
+    });
+
+    test("shows the community's logo where it has one", () => {
+      renderLanding("/destiny");
+      expect(screen.getByRole("img", { name: "DESTINY" })).toBeInTheDocument();
+    });
+
+    test("shows no logo or name for a community without a logo", () => {
+      renderLanding("/hpv");
+      expect(screen.queryByRole("img")).not.toBeInTheDocument();
+      expect(screen.queryByText("HPV Vaccine Delivery")).not.toBeInTheDocument();
     });
   });
 

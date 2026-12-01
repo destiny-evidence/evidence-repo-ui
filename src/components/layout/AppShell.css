@@ -55,21 +55,6 @@
   margin-top: var(--spacing-xs);
 }
 
-.app-header__brand-logo + .app-header__brand-community {
-  display: none;
-}
-
-/* Forced colours repaint text but not images, so high contrast gets the name as text. */
-@media (forced-colors: active) {
-  .app-header__brand-logo {
-    display: none;
-  }
-
-  .app-header__brand-logo + .app-header__brand-community {
-    display: block;
-  }
-}
-
 .app-header__brand:hover .app-header__brand-name {
   color: var(--color-accent);
 }
