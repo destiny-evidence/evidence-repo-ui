@@ -151,13 +151,13 @@ variable "esea_context_url" {
 variable "hpv_vocabulary_url" {
   description = "URL of the HPV community's published SKOS vocabulary (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.2/vocabulary.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.3/vocabulary.jsonld"
 }
 
 variable "hpv_context_url" {
   description = "URL of the HPV community's JSON-LD @context (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.2/context.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.3/context.jsonld"
 }
 
 variable "destiny_vocabulary_url" {
