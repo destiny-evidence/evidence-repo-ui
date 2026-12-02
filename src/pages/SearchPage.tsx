@@ -834,6 +834,7 @@ function SearchPageInner({ community }: { community: Community }) {
               key={ref.id}
               communitySlug={community.slug}
               vocabularyIds={community.vocabularyIds}
+              vocabularyUrl={community.vocabularyUrl}
               reference={ref}
               // 1-based rank across pages, for click-through-by-position.
               position={(resultsPage - 1) * RESULTS_PER_PAGE + index + 1}

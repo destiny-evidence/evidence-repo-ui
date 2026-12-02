@@ -289,6 +289,7 @@ interface LinkedDataEnhOpts {
   derivedFrom?: string[] | null;
   createdAt?: string | null;
   investigation?: Record<string, unknown>;
+  vocabularyUri?: string;
 }
 
 /** Build a linked-data Enhancement, optionally wrapping an Investigation dict. */
@@ -298,7 +299,9 @@ export function linkedDataEnh(
 ): Enhancement {
   const content: LinkedDataEnhancement = {
     enhancement_type: "linked_data",
-    vocabulary_uri: "https://vocab.example/published/test-vocab/1.0/vocabulary.jsonld",
+    vocabulary_uri:
+      opts.vocabularyUri ??
+      "https://vocab.example/published/test-vocab/1.0/vocabulary.jsonld",
     data: {
       "@context": "https://vocab.example/context.jsonld",
       "@type": "LinkedDataEnhancement",

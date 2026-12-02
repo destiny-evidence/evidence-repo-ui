@@ -17,6 +17,7 @@ import { parseInvestigation } from "@/services/investigationParser";
 import { conceptsToTags } from "@/services/conceptLabels";
 import { navigateWithState, recordDetailPath } from "@/services/navigation";
 import { backToSearchState } from "@/services/searchParams";
+import { displayVocabularyUrl } from "@/services/vocabulary/vocabularyService";
 import { useVocabulary } from "@/hooks/useVocabulary";
 import { useContextPrefixes } from "@/hooks/useContextPrefixes";
 import { NewTabLink } from "@/components/common/NewTabLink";
@@ -29,6 +30,7 @@ interface ResultRowProps {
   communitySlug: string;
   // Published vocabulary IDs for the community we wish the row to render.
   vocabularyIds: readonly string[];
+  vocabularyUrl: string;
   reference: Reference;
   // 1-based rank in the results list, tracked when the row is opened. Omitted
   // when rendered outside a ranked list, so no position is reported.
@@ -90,6 +92,7 @@ function aggregatePillConcepts(
 export function ResultRow({
   communitySlug,
   vocabularyIds,
+  vocabularyUrl,
   reference,
   position,
   codingInstitution: codingConfig,
@@ -113,7 +116,9 @@ export function ResultRow({
   const contextUrl = typeof rawContext === "string" ? rawContext : undefined;
 
   const { labels, definitions, inScheme } = useVocabulary(
-    linkedData?.vocabulary_uri,
+    linkedData
+      ? displayVocabularyUrl(linkedData.vocabulary_uri, vocabularyUrl)
+      : undefined,
   );
   const { context } = useContextPrefixes(contextUrl);
 

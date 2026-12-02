@@ -143,6 +143,16 @@ export function publishedVocabularyId(vocabularyUrl: string): string {
   return match[1];
 }
 
+/**
+ * Codings from any version of the configured vocabulary display with the
+ * configured version, so their labels and definitions match the filters.
+ */
+export function displayVocabularyUrl(codedUrl: string, configuredUrl: string): string {
+  return publishedVocabularyId(codedUrl) === publishedVocabularyId(configuredUrl)
+    ? configuredUrl
+    : codedUrl;
+}
+
 function extractRefId(ref: JsonLdRef | undefined): string | undefined {
   if (!ref) return undefined;
   if (typeof ref === "string") return ref;

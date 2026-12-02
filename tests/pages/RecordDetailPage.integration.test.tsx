@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/preact";
 import { RecordDetailPage } from "@/pages/RecordDetailPage";
 import { AuthProvider } from "@/auth/AuthContext";
 import { CommunityProvider } from "@/community/CommunityContext";
-import { makeReference, makeVocabResult } from "../fixtures";
+import { linkedDataEnh, makeReference, makeVocabResult } from "../fixtures";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import { backToSearchState } from "@/services/searchParams";
 
@@ -86,6 +86,25 @@ describe("RecordDetailPage", () => {
     expect(
       screen.getByText("We couldn't load this reference."),
     ).toBeDefined();
+  });
+
+  test("displays codings from another version of the vocabulary with the configured one", () => {
+    mockUseReference.mockReturnValue({
+      reference: makeReference({
+        id: "abc",
+        enhancements: [
+          linkedDataEnh("abc", {
+            vocabularyUri: "https://vocab.example/published/test-vocab/0.9/vocabulary.ttl",
+          }),
+        ],
+      }),
+      loading: false,
+      error: null,
+    });
+    renderRecordDetail("abc");
+    expect(mockUseVocabulary).toHaveBeenCalledWith(
+      import.meta.env.VITE_ESEA_VOCABULARY_URL,
+    );
   });
 
   test("renders investigation card with full data", () => {

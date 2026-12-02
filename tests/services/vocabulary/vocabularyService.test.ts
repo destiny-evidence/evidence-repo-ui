@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   buildVocabularyData,
+  displayVocabularyUrl,
   fetchVocabulary,
   getCachedVocabulary,
   publishedVocabularyId,
@@ -90,6 +91,25 @@ describe("publishedVocabularyId", () => {
     "https://published.not.at.root/prefix/published/019d3e6a/2.3/vocabulary.jsonld",
   ])("throws naming %s when it is not a published vocabulary URL", (url) => {
     expect(() => publishedVocabularyId(url)).toThrow(url);
+  });
+});
+
+describe("displayVocabularyUrl", () => {
+  const CONFIGURED =
+    "https://vocab.example/published/esea-id/1.3.0/vocabulary.jsonld";
+
+  it("displays a coding from another version of the vocabulary with the configured one", () => {
+    expect(
+      displayVocabularyUrl(
+        "https://vocab.example/published/esea-id/1.1/vocabulary.ttl",
+        CONFIGURED,
+      ),
+    ).toBe(CONFIGURED);
+  });
+
+  it("displays a coding from a different vocabulary with its own", () => {
+    const other = "https://vocab.example/published/other-id/2.0/vocabulary.ttl";
+    expect(displayVocabularyUrl(other, CONFIGURED)).toBe(other);
   });
 });
 
