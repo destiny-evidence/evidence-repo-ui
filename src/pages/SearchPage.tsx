@@ -832,15 +832,10 @@ function SearchPageInner({ community }: { community: Community }) {
           {results.results?.references.map((ref, index) => (
             <ResultRow
               key={ref.id}
-              communitySlug={community.slug}
-              vocabularyIds={community.vocabularyIds}
-              vocabularyUrl={community.vocabularyUrl}
+              community={community}
               reference={ref}
               // 1-based rank across pages, for click-through-by-position.
               position={(resultsPage - 1) * RESULTS_PER_PAGE + index + 1}
-              codingInstitution={community.codingInstitution}
-              findingsAndEstimates={community.features.findingsAndEstimates}
-              pillExcludedSchemes={community.pillExcludedSchemes}
               selectable={selectable}
               selected={selection.isSelected(ref.id)}
               onToggle={() => {
