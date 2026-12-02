@@ -102,6 +102,7 @@ describe("displayVocabularyUrl", () => {
     ["an older version", "1.1", "1.3.0", "configured"],
     ["an older version with fewer parts", "1.3", "1.3.1", "configured"],
     ["the configured version", "1.3.0", "1.3.0", "configured"],
+    ["a longer spelling of the configured version", "1.3.0", "1.3", "configured"],
     ["a pre-release of the configured version", "1.3.0-pre2", "1.3.0", "configured"],
     ["a newer version", "1.4.0", "1.3.0", "coded"],
     ["a newer version with a two-digit part", "1.10", "1.9", "coded"],

@@ -88,7 +88,7 @@ describe("RecordDetailPage", () => {
     ).toBeDefined();
   });
 
-  test("displays codings from another version of the vocabulary with the configured one", () => {
+  test("displays codings from an older version of the vocabulary with the configured one", () => {
     mockUseReference.mockReturnValue({
       reference: makeReference({
         id: "abc",

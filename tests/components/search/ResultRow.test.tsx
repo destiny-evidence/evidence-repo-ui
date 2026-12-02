@@ -73,7 +73,7 @@ function makeRef(opts: Parameters<typeof makeReference>[0] = {}) {
 }
 
 describe("ResultRow", () => {
-  test("displays codings from another version of the vocabulary with the configured one", () => {
+  test("displays codings from an older version of the vocabulary with the configured one", () => {
     const ref = makeRef({
       enhancements: [
         linkedDataEnh(REF_ID, {
