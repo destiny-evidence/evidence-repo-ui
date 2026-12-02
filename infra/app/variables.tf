@@ -139,25 +139,25 @@ variable "enrichment_form_url" {
 variable "esea_vocabulary_url" {
   description = "URL of the ESEA community's published SKOS vocabulary (.jsonld) — used to resolve concept labels in exports and other vocabulary-driven features"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d9463-2780-7243-b4de-e547386f2a90/1.1/vocabulary.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d9463-2780-7243-b4de-e547386f2a90/1.3.0/vocabulary.jsonld"
 }
 
 variable "esea_context_url" {
   description = "URL of the ESEA community's JSON-LD @context (.jsonld) — used to expand CURIE prefixes in exports and other vocabulary-driven features"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d9463-2780-7243-b4de-e547386f2a90/1.1/context.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d9463-2780-7243-b4de-e547386f2a90/1.3.0/context.jsonld"
 }
 
 variable "hpv_vocabulary_url" {
   description = "URL of the HPV community's published SKOS vocabulary (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.2/vocabulary.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.3/vocabulary.jsonld"
 }
 
 variable "hpv_context_url" {
   description = "URL of the HPV community's JSON-LD @context (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.2/context.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/019d3e6a-04d6-76e9-9f7a-b8b26c1e0976/2.3/context.jsonld"
 }
 
 variable "destiny_vocabulary_url" {

@@ -120,13 +120,9 @@ function toExtension(vocabularyUrl: string, ext: "jsonld" | "ttl"): string {
   return url.toString();
 }
 
-const PUBLISHED_VOCABULARY_PATH = /^\/published\/([^/]+)\/[^/]+\/vocabulary\.\w+$/;
+const PUBLISHED_VOCABULARY_PATH = /^\/published\/([^/]+)\/([^/]+)\/vocabulary\.\w+$/;
 
-/**
- * The ID a published vocabulary is minted under, from a
- * `/published/{id}/{version}/vocabulary.{ext}` URL.
- */
-export function publishedVocabularyId(vocabularyUrl: string): string {
+function parsePublishedVocabularyUrl(vocabularyUrl: string): { id: string; version: string } {
   let pathname: string;
   try {
     pathname = new URL(vocabularyUrl).pathname;
@@ -140,7 +136,44 @@ export function publishedVocabularyId(vocabularyUrl: string): string {
         "/published/{id}/{version}/vocabulary.{ext}.",
     );
   }
-  return match[1];
+  return { id: match[1], version: match[2] };
+}
+
+/**
+ * The ID a published vocabulary is minted under, from a
+ * `/published/{id}/{version}/vocabulary.{ext}` URL.
+ */
+export function publishedVocabularyId(vocabularyUrl: string): string {
+  return parsePublishedVocabularyUrl(vocabularyUrl).id;
+}
+
+// A final release sorts after its own pre-releases: 1.3.0-pre2 < 1.3.0.
+function parseVersion(version: string): [number[], number] {
+  const [release, pre] = version.split("-pre");
+  const preNumber = pre === undefined ? Number.MAX_SAFE_INTEGER : Number(pre);
+  return [release.split(".").map(Number), preNumber];
+}
+
+function compareVersions(a: string, b: string): number {
+  const [partsA, preA] = parseVersion(a);
+  const [partsB, preB] = parseVersion(b);
+  for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
+    const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return preA - preB;
+}
+
+/**
+ * Codings from the configured vocabulary display with the configured version, so
+ * their labels and definitions match the filters, unless coded against a newer one.
+ */
+export function displayVocabularyUrl(codedUrl: string, configuredUrl: string): string {
+  const coded = parsePublishedVocabularyUrl(codedUrl);
+  const configured = parsePublishedVocabularyUrl(configuredUrl);
+  return coded.id === configured.id && compareVersions(coded.version, configured.version) <= 0
+    ? configuredUrl
+    : codedUrl;
 }
 
 function extractRefId(ref: JsonLdRef | undefined): string | undefined {

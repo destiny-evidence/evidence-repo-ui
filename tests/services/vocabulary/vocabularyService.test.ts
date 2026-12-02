@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   buildVocabularyData,
+  displayVocabularyUrl,
   fetchVocabulary,
   getCachedVocabulary,
   publishedVocabularyId,
@@ -90,6 +91,32 @@ describe("publishedVocabularyId", () => {
     "https://published.not.at.root/prefix/published/019d3e6a/2.3/vocabulary.jsonld",
   ])("throws naming %s when it is not a published vocabulary URL", (url) => {
     expect(() => publishedVocabularyId(url)).toThrow(url);
+  });
+});
+
+describe("displayVocabularyUrl", () => {
+  const url = (id: string, version: string, ext = "jsonld") =>
+    `https://vocab.example/published/${id}/${version}/vocabulary.${ext}`;
+
+  it.each([
+    ["an older version", "1.1", "1.3.0", "configured"],
+    ["an older version with fewer parts", "1.3", "1.3.1", "configured"],
+    ["the configured version", "1.3.0", "1.3.0", "configured"],
+    ["a longer spelling of the configured version", "1.3.0", "1.3", "configured"],
+    ["a pre-release of the configured version", "1.3.0-pre2", "1.3.0", "configured"],
+    ["a newer version", "1.4.0", "1.3.0", "coded"],
+    ["a newer version with a two-digit part", "1.10", "1.9", "coded"],
+  ])("displays a coding from %s (%s against %s) with the %s version", (_, coded, configured, shows) => {
+    const codedUrl = url("esea-id", coded, "ttl");
+    const configuredUrl = url("esea-id", configured);
+    expect(displayVocabularyUrl(codedUrl, configuredUrl)).toBe(
+      shows === "configured" ? configuredUrl : codedUrl,
+    );
+  });
+
+  it("displays a coding from a different vocabulary with its own", () => {
+    const other = url("other-id", "2.0", "ttl");
+    expect(displayVocabularyUrl(other, url("esea-id", "1.3.0"))).toBe(other);
   });
 });
 

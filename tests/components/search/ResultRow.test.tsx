@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/preact";
 import { PILL_CAP, ResultRow } from "@/components/search/ResultRow";
 import { rawSourcePatterns } from "@/services/codingInstitution";
 import { backToSearchFromState } from "@/services/searchParams";
+import { useVocabulary } from "@/hooks/useVocabulary";
 import {
   abstractEnh,
   bibliographicEnh,
@@ -14,7 +15,7 @@ import {
 } from "../../fixtures";
 
 const CODING = rawSourcePatterns([[/(^|[^a-z])eef([^a-z]|$)/, "EEF"]]);
-const VOCABULARY_IDS = makeCommunity().vocabularyIds;
+const COMMUNITY = makeCommunity({ slug: "esea" });
 
 const vocabState = {
   labels: null as Map<string, string> | null,
@@ -27,13 +28,14 @@ const contextState = {
 };
 
 vi.mock("@/hooks/useVocabulary", () => ({
-  useVocabulary: () =>
+  useVocabulary: vi.fn(() =>
     makeVocabResult({
       labels: vocabState.labels,
       broader: vocabState.broader,
       definitions: vocabState.definitions,
       inScheme: vocabState.inScheme,
     }),
+  ),
 }));
 
 vi.mock("@/hooks/useContextPrefixes", () => ({
@@ -45,6 +47,7 @@ vi.mock("@/hooks/useContextPrefixes", () => ({
 }));
 
 beforeEach(() => {
+  vi.mocked(useVocabulary).mockClear();
   vocabState.labels = null;
   vocabState.broader = null;
   vocabState.definitions = null;
@@ -70,8 +73,22 @@ function makeRef(opts: Parameters<typeof makeReference>[0] = {}) {
 }
 
 describe("ResultRow", () => {
+  test("displays codings from an older version of the vocabulary with the configured one", () => {
+    const ref = makeRef({
+      enhancements: [
+        linkedDataEnh(REF_ID, {
+          vocabularyUri: "https://vocab.example/published/test-vocab/0.9/vocabulary.ttl",
+        }),
+      ],
+    });
+    render(
+      <ResultRow community={COMMUNITY} reference={ref} />,
+    );
+    expect(useVocabulary).toHaveBeenCalledWith(COMMUNITY.vocabularyUrl);
+  });
+
   test("renders title, authors, venue, year", () => {
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+    render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
     expect(screen.getByText("On phonics instruction")).toBeInTheDocument();
     expect(screen.getByText(/Smith, J\./)).toBeInTheDocument();
     expect(screen.getByText(/Journal of Education/)).toBeInTheDocument();
@@ -79,12 +96,12 @@ describe("ResultRow", () => {
   });
 
   test("renders abstract snippet", () => {
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+    render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
     expect(screen.getByText(/abstract body text/)).toBeInTheDocument();
   });
 
   test("primary content (title, authors, venue, abstract) is all wrapped in the row anchor", () => {
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+    render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
     const rowLink = screen.getByRole("link", {
       name: /on phonics instruction/i,
     });
@@ -102,7 +119,7 @@ describe("ResultRow", () => {
 
   test("row anchor carries the stretched-link class so CSS can extend its hit area", () => {
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />,
+      <ResultRow community={COMMUNITY} reference={makeRef()} />,
     );
     const link = container.querySelector(".row-link");
     expect(link).not.toBeNull();
@@ -110,7 +127,7 @@ describe("ResultRow", () => {
   });
 
   test("DOI link is a sibling to the row anchor, with href = doi.org/<doi>", () => {
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+    render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
     const doi = screen.getByRole("link", { name: /^doi/i });
     expect(doi).toHaveAttribute("href", "https://doi.org/10.1000/abc");
     expect(doi).toHaveAttribute("target", "_blank");
@@ -119,7 +136,7 @@ describe("ResultRow", () => {
   test("DOI link is not rendered when no DOI identifier present", () => {
     render(
       <ResultRow
-        communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+        community={COMMUNITY}
         reference={makeRef({ doi: undefined })}
       />,
     );
@@ -128,7 +145,7 @@ describe("ResultRow", () => {
 
   test("falls back to — for findings/estimates badges when reference has no linked-data", () => {
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />,
+      <ResultRow community={COMMUNITY} reference={makeRef()} />,
     );
     const nums = container.querySelectorAll(".stat-num");
     expect(nums).toHaveLength(2);
@@ -151,7 +168,7 @@ describe("ResultRow", () => {
       },
     });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const nums = container.querySelectorAll(".stat-num");
     expect(nums[0]).toHaveTextContent("2"); // 2 findings
@@ -165,7 +182,7 @@ describe("ResultRow", () => {
       investigation: { hasFinding: [{ hasEffectEstimate: [{}] }] },
     });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const nums = container.querySelectorAll(".stat-num");
     expect(nums[0]).toHaveTextContent("1");
@@ -195,7 +212,7 @@ describe("ResultRow", () => {
       },
     });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const pills = container.querySelector(".row-pills");
     expect(pills).not.toBeNull();
@@ -217,7 +234,7 @@ describe("ResultRow", () => {
       },
     });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const pills = container.querySelector(".row-pills");
     expect(pills).not.toBeNull();
@@ -242,7 +259,7 @@ describe("ResultRow", () => {
 
     const ref = makeRef({ investigation: { hasFinding: findings } });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const pills = container.querySelector(".row-pills");
     expect(pills).not.toBeNull();
@@ -272,7 +289,7 @@ describe("ResultRow", () => {
 
     const ref = makeRef({ investigation: { hasFinding: findings } });
     const { container } = render(
-      <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />,
+      <ResultRow community={COMMUNITY} reference={ref} />,
     );
     const pills = container.querySelector(".row-pills");
     const tagEls = pills!.querySelectorAll(
@@ -285,9 +302,8 @@ describe("ResultRow", () => {
   test("does not render coding institution when no raw enhancement is present", () => {
     render(
       <ResultRow
-        communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+        community={makeCommunity({ slug: "esea", codingInstitution: CODING })}
         reference={makeRef()}
-        codingInstitution={CODING}
       />,
     );
     expect(screen.queryByTestId("coder-text")).toBeNull();
@@ -308,7 +324,7 @@ describe("ResultRow", () => {
         },
       ],
     });
-    render(<ResultRow communitySlug="hpv" vocabularyIds={VOCABULARY_IDS} reference={ref} />);
+    render(<ResultRow community={makeCommunity({ slug: "hpv" })} reference={ref} />);
     expect(screen.queryByTestId("coder-text")).toBeNull();
   });
 
@@ -329,9 +345,8 @@ describe("ResultRow", () => {
     });
     const { container } = render(
       <ResultRow
-        communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+        community={makeCommunity({ slug: "esea", codingInstitution: CODING })}
         reference={ref}
-        codingInstitution={CODING}
       />,
     );
     const coder = screen.getByTestId("coder-text");
@@ -342,7 +357,7 @@ describe("ResultRow", () => {
 
   test("renders without throwing when bibliographic missing; row-anchor falls back to id", () => {
     const ref = makeRef({ enhancements: [] });
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />);
+    render(<ResultRow community={COMMUNITY} reference={ref} />);
     const rowLink = screen.getByRole("link", { name: new RegExp(REF_ID, "i") });
     expect(rowLink).toHaveAttribute("href", `/esea/references/${REF_ID}`);
   });
@@ -351,7 +366,7 @@ describe("ResultRow", () => {
     const ref = makeRef({
       abstract: "Abstract This paper aims to investigate &gt;8 hours.",
     });
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />);
+    render(<ResultRow community={COMMUNITY} reference={ref} />);
     expect(
       screen.getByText("This paper aims to investigate >8 hours."),
     ).toBeInTheDocument();
@@ -376,7 +391,7 @@ describe("ResultRow", () => {
         }),
       ],
     });
-    render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={ref} />);
+    render(<ResultRow community={COMMUNITY} reference={ref} />);
     expect(screen.getByText(/FULL INTACT ABSTRACT BODY/)).toBeInTheDocument();
     expect(screen.queryByText("TRUNCATED TAIL")).toBeNull();
   });
@@ -384,9 +399,8 @@ describe("ResultRow", () => {
   test("omits the findings/estimates stat-badges when findingsAndEstimates is false", () => {
     const { container } = render(
       <ResultRow
-        communitySlug="hpv" vocabularyIds={VOCABULARY_IDS}
+        community={makeCommunity({ slug: "hpv", features: { findingsAndEstimates: false } })}
         reference={makeRef()}
-        findingsAndEstimates={false}
       />,
     );
     expect(container.querySelectorAll(".stat-badge")).toHaveLength(0);
@@ -406,9 +420,8 @@ describe("ResultRow", () => {
     const ref = makeRef({ investigation: { hasAppliedConcept: [study] } });
     render(
       <ResultRow
-        communitySlug="hpv" vocabularyIds={VOCABULARY_IDS}
+        community={makeCommunity({ slug: "hpv", features: { findingsAndEstimates: false } })}
         reference={ref}
-        findingsAndEstimates={false}
       />,
     );
     expect(screen.queryByText("Cohort study")).not.toBeNull();
@@ -434,10 +447,12 @@ describe("ResultRow", () => {
     });
     render(
       <ResultRow
-        communitySlug="hpv" vocabularyIds={VOCABULARY_IDS}
+        community={makeCommunity({
+          slug: "hpv",
+          features: { findingsAndEstimates: false },
+          pillExcludedSchemes: ["https://vocab.aliveevidence.org/hpv/Country"],
+        })}
         reference={ref}
-        findingsAndEstimates={false}
-        pillExcludedSchemes={["https://vocab.aliveevidence.org/hpv/Country"]}
       />,
     );
     expect(screen.queryByText("Cohort study")).not.toBeNull();
@@ -448,7 +463,7 @@ describe("ResultRow", () => {
     test("leaves the search to return to in the record's history.state", () => {
       const searchState = { backToVisualise: "/esea/visualise?row=a" };
       history.replaceState(searchState, "", "/esea?q=phonics&page=2");
-      render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+      render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
 
       fireEvent.click(screen.getByRole("link", { name: /on phonics instruction/i }));
 
@@ -464,7 +479,7 @@ describe("ResultRow", () => {
       ["a non-primary button", { button: 1 }],
     ])("leaves %s to the browser", (_label, init) => {
       history.replaceState(null, "", "/esea");
-      render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+      render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
       const pushState = vi.spyOn(history, "pushState");
 
       fireEvent.click(screen.getByRole("link", { name: /on phonics instruction/i }), init);
@@ -476,7 +491,7 @@ describe("ResultRow", () => {
 
   describe("selection", () => {
     test("no checkbox unless selectable", () => {
-      render(<ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} />);
+      render(<ResultRow community={COMMUNITY} reference={makeRef()} />);
       expect(screen.queryByRole("checkbox")).toBeNull();
     });
 
@@ -484,7 +499,7 @@ describe("ResultRow", () => {
       const onToggle = vi.fn();
       render(
         <ResultRow
-          communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+          community={COMMUNITY}
           reference={makeRef()}
           selectable
           onToggle={onToggle}
@@ -503,7 +518,7 @@ describe("ResultRow", () => {
       const onToggle = vi.fn();
       render(
         <ResultRow
-          communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+          community={COMMUNITY}
           reference={makeRef()}
           selectable
           onToggle={onToggle}
@@ -516,7 +531,7 @@ describe("ResultRow", () => {
 
     test("reflects selected state on the checkbox and the row", () => {
       const { container } = render(
-        <ResultRow communitySlug="esea" vocabularyIds={VOCABULARY_IDS} reference={makeRef()} selectable selected />,
+        <ResultRow community={COMMUNITY} reference={makeRef()} selectable selected />,
       );
       expect(
         screen.getByRole("checkbox", { name: /deselect on phonics/i }),
@@ -547,9 +562,8 @@ describe("ResultRow", () => {
       });
       render(
         <ResultRow
-          communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+          community={makeCommunity({ slug: "esea", codingInstitution: CODING_BOTH })}
           reference={ref}
-          codingInstitution={CODING_BOTH}
         />,
       );
       expect(screen.getByTestId("coder-text")).toHaveTextContent("EEF");
@@ -566,9 +580,8 @@ describe("ResultRow", () => {
       });
       render(
         <ResultRow
-          communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+          community={makeCommunity({ slug: "esea", codingInstitution: CODING_BOTH })}
           reference={ref}
-          codingInstitution={CODING_BOTH}
         />,
       );
       expect(screen.getByTestId("coder-text")).toHaveTextContent("WWHGE");
@@ -586,9 +599,8 @@ describe("ResultRow", () => {
       });
       render(
         <ResultRow
-          communitySlug="esea" vocabularyIds={VOCABULARY_IDS}
+          community={makeCommunity({ slug: "esea", codingInstitution: CODING_BOTH })}
           reference={ref}
-          codingInstitution={CODING_BOTH}
         />,
       );
       expect(screen.getByTestId("coder-text")).toHaveTextContent("WWHGE");

@@ -1,5 +1,5 @@
 import { useMemo } from "preact/hooks";
-import type { CodingInstitutionConfig, Reference } from "@/types/models";
+import type { Community, Reference } from "@/types/models";
 import type {
   CodedAnnotation,
   InvestigationData,
@@ -17,6 +17,7 @@ import { parseInvestigation } from "@/services/investigationParser";
 import { conceptsToTags } from "@/services/conceptLabels";
 import { navigateWithState, recordDetailPath } from "@/services/navigation";
 import { backToSearchState } from "@/services/searchParams";
+import { displayVocabularyUrl } from "@/services/vocabulary/vocabularyService";
 import { useVocabulary } from "@/hooks/useVocabulary";
 import { useContextPrefixes } from "@/hooks/useContextPrefixes";
 import { NewTabLink } from "@/components/common/NewTabLink";
@@ -26,18 +27,11 @@ import "./ResultRow.css";
 import { NewTabLinkIcon } from "../common/icons";
 
 interface ResultRowProps {
-  communitySlug: string;
-  // Published vocabulary IDs for the community we wish the row to render.
-  vocabularyIds: readonly string[];
+  community: Community;
   reference: Reference;
   // 1-based rank in the results list, tracked when the row is opened. Omitted
   // when rendered outside a ranked list, so no position is reported.
   position?: number;
-  codingInstitution?: CodingInstitutionConfig;
-  // When false, hides the finding/estimate stat-badges.
-  findingsAndEstimates?: boolean;
-  // Concept schemes whose members are dropped from pills (e.g. geo).
-  pillExcludedSchemes?: readonly string[];
   // When true, renders a selection checkbox in a left column.
   selectable?: boolean;
   selected?: boolean;
@@ -46,8 +40,6 @@ interface ResultRowProps {
 
 const MAX_AUTHORS_SHOWN = 3;
 export const PILL_CAP = 8;
-// Stable default so the pill useMemo isn't busted by a fresh [] each render.
-const NO_PILL_EXCLUSIONS: readonly string[] = [];
 
 function formatAuthors(authors: { display_name: string }[]): string {
   if (authors.length === 0) return "";
@@ -88,17 +80,21 @@ function aggregatePillConcepts(
 }
 
 export function ResultRow({
-  communitySlug,
-  vocabularyIds,
+  community,
   reference,
   position,
-  codingInstitution: codingConfig,
-  findingsAndEstimates = true,
-  pillExcludedSchemes = NO_PILL_EXCLUSIONS,
   selectable = false,
   selected = false,
   onToggle,
 }: ResultRowProps) {
+  const {
+    slug: communitySlug,
+    vocabularyIds,
+    vocabularyUrl,
+    codingInstitution: codingConfig,
+    features: { findingsAndEstimates },
+    pillExcludedSchemes,
+  } = community;
   const bib = extractBibliographic(reference);
   const doi = extractDoi(reference.identifiers);
   const abstract = extractAbstract(reference)?.abstract ?? null;
@@ -113,7 +109,9 @@ export function ResultRow({
   const contextUrl = typeof rawContext === "string" ? rawContext : undefined;
 
   const { labels, definitions, inScheme } = useVocabulary(
-    linkedData?.vocabulary_uri,
+    linkedData
+      ? displayVocabularyUrl(linkedData.vocabulary_uri, vocabularyUrl)
+      : undefined,
   );
   const { context } = useContextPrefixes(contextUrl);
 

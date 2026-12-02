@@ -15,6 +15,7 @@ import { isRouteUrl } from "@/services/navigation";
 import { backToSearchFromState } from "@/services/searchParams";
 import { useHistoryState } from "@/hooks/useHistoryState";
 import { useReference } from "@/hooks/useReference";
+import { displayVocabularyUrl } from "@/services/vocabulary/vocabularyService";
 import { useVocabulary } from "@/hooks/useVocabulary";
 import { useContextPrefixes } from "@/hooks/useContextPrefixes";
 import { InvestigationCard } from "@/components/investigation/InvestigationCard";
@@ -54,7 +55,11 @@ export function RecordDetailPage({ id }: RecordDetailPageProps) {
     schemes,
     loading: vocabLoading,
     error: vocabError,
-  } = useVocabulary(linkedData?.vocabulary_uri);
+  } = useVocabulary(
+    linkedData && community
+      ? displayVocabularyUrl(linkedData.vocabulary_uri, community.vocabularyUrl)
+      : undefined,
+  );
   const rawContext = linkedData?.data?.["@context"];
   const contextUrl = typeof rawContext === "string" ? rawContext : undefined;
   const {
