@@ -95,21 +95,27 @@ describe("publishedVocabularyId", () => {
 });
 
 describe("displayVocabularyUrl", () => {
-  const CONFIGURED =
-    "https://vocab.example/published/esea-id/1.3.0/vocabulary.jsonld";
+  const url = (id: string, version: string, ext = "jsonld") =>
+    `https://vocab.example/published/${id}/${version}/vocabulary.${ext}`;
 
-  it("displays a coding from another version of the vocabulary with the configured one", () => {
-    expect(
-      displayVocabularyUrl(
-        "https://vocab.example/published/esea-id/1.1/vocabulary.ttl",
-        CONFIGURED,
-      ),
-    ).toBe(CONFIGURED);
+  it.each([
+    ["an older version", "1.1", "1.3.0", "configured"],
+    ["an older version with fewer parts", "1.3", "1.3.1", "configured"],
+    ["the configured version", "1.3.0", "1.3.0", "configured"],
+    ["a pre-release of the configured version", "1.3.0-pre2", "1.3.0", "configured"],
+    ["a newer version", "1.4.0", "1.3.0", "coded"],
+    ["a newer version with a two-digit part", "1.10", "1.9", "coded"],
+  ])("displays a coding from %s (%s against %s) with the %s version", (_, coded, configured, shows) => {
+    const codedUrl = url("esea-id", coded, "ttl");
+    const configuredUrl = url("esea-id", configured);
+    expect(displayVocabularyUrl(codedUrl, configuredUrl)).toBe(
+      shows === "configured" ? configuredUrl : codedUrl,
+    );
   });
 
   it("displays a coding from a different vocabulary with its own", () => {
-    const other = "https://vocab.example/published/other-id/2.0/vocabulary.ttl";
-    expect(displayVocabularyUrl(other, CONFIGURED)).toBe(other);
+    const other = url("other-id", "2.0", "ttl");
+    expect(displayVocabularyUrl(other, url("esea-id", "1.3.0"))).toBe(other);
   });
 });
 
