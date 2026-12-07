@@ -80,6 +80,9 @@ export function AppShell({ children }: AppShellProps) {
                 nameClass="app-header__brand-community"
               />
             )}
+            {community?.versionLabel && (
+              <span class="app-header__brand-version">{community.versionLabel}</span>
+            )}
           </span>
         </a>
         <div class="app-header__menu-wrap" ref={menuWrapRef}>

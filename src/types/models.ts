@@ -122,6 +122,8 @@ export interface Community {
   logo?: string;
   // Browser-tab icon URL; absent ⇒ the default "E" mark.
   favicon?: string;
+  // Release label shown under the header logo; absent ⇒ none shown.
+  versionLabel?: string;
 }
 
 export type Visibility = "public" | "restricted" | "hidden";
