@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 import type { Community } from "@/types/models";
+import { makeReference, rawEnh } from "../fixtures";
 
 // Single source for the required variables: the stub, the missing-variable
 // cases, and the URL assertions all derive from these entries.
@@ -180,6 +181,20 @@ describe("community registry", () => {
     expect(mod.findCommunity("esea")?.codingInstitution).toBeDefined();
     expect(mod.findCommunity("hpv")?.codingInstitution).toBeUndefined();
     expect(mod.findCommunity("destiny")?.codingInstitution).toBeUndefined();
+  });
+
+  it("labels 3ie-ingested references as 3IE for ESEA", () => {
+    const ref = makeReference({
+      enhancements: [
+        rawEnh("ref-1", {
+          id: "a",
+          source: "ad_hoc_ingestors.iiie_ingestor@1.0",
+        }),
+      ],
+    });
+    expect(
+      mod.findCommunity("esea")?.codingInstitution?.fromReference(ref),
+    ).toBe("3IE");
   });
 
   it("resolves community slugs case-insensitively, so uppercase acronym URLs still work", () => {

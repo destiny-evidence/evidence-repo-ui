@@ -6,7 +6,7 @@ import { linkedDataEnh, makeReference, rawEnh } from "../fixtures";
 // esea-style patterns; the factory itself is community-agnostic.
 const coding = rawSourcePatterns([
   [/(^|[^a-z])eef([^a-z]|$)/, "EEF"],
-  [/(^|[^a-z])iiie([^a-z]|$)/, "IIIE"],
+  [/(^|[^a-z])iiie([^a-z]|$)/, "3IE"],
   [/(^|[^a-z])essa([^a-z]|$)/, "ESSA"],
   [/(^|[^a-z])wwhge([^a-z]|$)/, "WWHGE"],
 ]);
@@ -20,7 +20,7 @@ function refWithRawSource(source: string): Reference {
 describe("rawSourcePatterns source matching", () => {
   test.each([
     ["eef-eppi-review", "EEF"],
-    ["ad_hoc_ingestors.iiie_ingestor@1.0", "IIIE"],
+    ["ad_hoc_ingestors.iiie_ingestor@1.0", "3IE"],
     ["ad_hoc_ingestors.essa_ingestor@1.0", "ESSA"],
     ["wwhge-internal", "WWHGE"],
     ["EEF-EPPI-REVIEW", "EEF"],
@@ -62,7 +62,7 @@ describe("fromReference", () => {
         }),
       ],
     });
-    expect(coding.fromReference(ref)).toBe("IIIE");
+    expect(coding.fromReference(ref)).toBe("3IE");
   });
 });
 
@@ -122,7 +122,7 @@ describe("fromLinkedData", () => {
       ],
     });
     expect(coding.fromLinkedData(ref, ldeA)).toBe("EEF");
-    expect(coding.fromLinkedData(ref, ldeB)).toBe("IIIE");
+    expect(coding.fromLinkedData(ref, ldeB)).toBe("3IE");
   });
 
   test("returns null when derived_from points to a missing enhancement", () => {
