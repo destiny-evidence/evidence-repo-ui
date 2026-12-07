@@ -3,6 +3,17 @@ import { useContext, useEffect, useState } from "preact/hooks";
 import { findCommunity } from "@/services/communities";
 import { pathSlug, URL_CHANGE_EVENT } from "@/services/navigation";
 import type { Community } from "@/types/models";
+import defaultFavicon from "@/assets/favicon.svg";
+
+function setFavicon(href: string) {
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.href = href;
+}
 
 // undefined default lets useCommunity() distinguish "outside provider"
 // (programming error) from "URL slug doesn't match a known community"
@@ -23,6 +34,12 @@ export function CommunityProvider({ children }: { children: ComponentChildren })
   }, []);
 
   const community = slug ? (findCommunity(slug) ?? null) : null;
+  const favicon = community?.favicon ?? defaultFavicon;
+
+  useEffect(() => {
+    setFavicon(favicon);
+  }, [favicon]);
+
   return (
     <CommunityContext.Provider value={community}>
       {children}
