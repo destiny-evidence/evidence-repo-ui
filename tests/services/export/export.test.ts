@@ -14,7 +14,7 @@ import { _resetVocabularyCache } from "@/services/vocabulary/vocabularyService";
 // to coder labels (EEF, ESSA, …) in the snapshots.
 const CODING = rawSourcePatterns([
   [/(^|[^a-z])eef([^a-z]|$)/, "EEF"],
-  [/(^|[^a-z])iiie([^a-z]|$)/, "IIIE"],
+  [/(^|[^a-z])iiie([^a-z]|$)/, "3IE"],
   [/(^|[^a-z])essa([^a-z]|$)/, "ESSA"],
   [/(^|[^a-z])wwhge([^a-z]|$)/, "WWHGE"],
 ]);
