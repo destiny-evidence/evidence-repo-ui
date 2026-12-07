@@ -2,7 +2,7 @@
   background: transparent;
 }
 
-.filter-card + .filter-card {
+.filter-card:not([hidden]) ~ .filter-card:not([hidden]) {
   border-top: 1px solid var(--color-border);
 }
 

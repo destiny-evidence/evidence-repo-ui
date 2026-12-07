@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/preact";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/preact";
 
 // Module-level mock so FilterDrawer's internal facet-count fetch is inert
 // across the suite; individual tests set the return when they care.
@@ -716,6 +716,16 @@ describe("World Bank income group filter integration", () => {
     expect(rows.map((r) => r.disabled)).toEqual([false, true, true, false]);
   });
 
+  test("summarises the selected groups on the card header", () => {
+    setCounts({ wbIncomeGroups: INCOME_COUNTS });
+    renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    fireEvent.click(screen.getByLabelText(/^High income/));
+    expect(
+      screen.getByRole("button", { name: /^World Bank income group/ }),
+    ).toHaveTextContent("2 selected");
+  });
+
   test("selecting groups and applying emits their ids in display order", () => {
     const onApply = vi.fn();
     setCounts({ wbIncomeGroups: INCOME_COUNTS });
@@ -817,5 +827,163 @@ describe("collapsible concept filters", () => {
         name: "Child concepts of Education Finance",
       }),
     ).toBeNull();
+  });
+});
+
+describe("FilterDrawer search", () => {
+  function search(value: string) {
+    fireEvent.input(screen.getByLabelText("Search filters"), {
+      target: { value },
+    });
+  }
+
+  function cardTitles(container: Element) {
+    return Array.from(
+      container.querySelectorAll(".filter-card:not([hidden]) .filter-card__title"),
+      (title) => title.textContent,
+    );
+  }
+
+  const documentTypeCard = () =>
+    screen.getByRole("button", { name: /^Document type/ });
+
+  test("hides the cards that match neither by title nor by value", () => {
+    const { container } = renderDrawer();
+    search("journal");
+    expect(cardTitles(container)).toEqual(["Document type"]);
+  });
+
+  test("opens a card when its values match, but not when only its title does", () => {
+    renderDrawer();
+    search("journal");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
+    search("document");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a new query resets the cards the user opened or closed", () => {
+    renderDrawer();
+    search("journal");
+    fireEvent.click(documentTypeCard());
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    search("journa");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("clearing the search restores every card, closed, and keeps focus in the box", () => {
+    const { container } = renderDrawer();
+    search("journal");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    const box = screen.getByLabelText("Search filters");
+    expect(box).toHaveValue("");
+    expect(document.activeElement).toBe(box);
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Escape clears the search first, then closes the drawer", () => {
+    const onCancel = vi.fn();
+    const { container } = renderDrawer({ onCancel });
+    search("journal");
+    const box = screen.getByLabelText("Search filters");
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(box).toHaveValue("");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  test("finds countries by name, ignoring case and surrounding spaces", () => {
+    setCounts({ countries: new Map([["KE", 12], ["FR", 3]]) });
+    renderDrawer();
+    search(" KENYA ");
+    expect(screen.getByRole("button", { name: /^Country/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText("Kenya")).toBeInTheDocument();
+    expect(screen.queryByText("France")).toBeNull();
+  });
+
+  test("an option un-ticked before a search can be re-ticked after it", () => {
+    setCounts({ wbIncomeGroups: new Map([["HIC", 109]]) });
+    renderDrawer({
+      appliedWbIncomeGroupIds: ["LIC"],
+      expandOnMountFilters: ["wbIncomeGroup"],
+    });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    search("journal");
+    search("");
+    expect(screen.getByLabelText(/^Low income/)).toBeEnabled();
+  });
+
+  test("keeps an invalid publication year open during and after a search, out of the count", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    fireEvent.input(screen.getByLabelText("Start year"), {
+      target: { value: "20" },
+    });
+    const error = () => screen.getByText("Start year must be a 4-digit number.");
+    search("kenya");
+    expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
+    expect(error()).toBeVisible();
+    expect(
+      container.querySelector(".filter-card-list__status"),
+    ).toHaveTextContent("1 value matches “kenya”");
+    search("year");
+    expect(error()).toBeVisible();
+    search("");
+    expect(error()).toBeVisible();
+  });
+
+  test("keeps the year card while its field has focus, and hides it once focus leaves", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    const start = screen.getByLabelText("Start year");
+    fireEvent.input(start, { target: { value: "20" } });
+    search("kenya");
+    fireEvent.click(screen.getByLabelText(/^Kenya/));
+    act(() => start.focus());
+    fireEvent.input(start, { target: { value: "2020" } });
+    expect(document.activeElement).toBe(start);
+    expect(start).toBeVisible();
+    expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
+    expect(screen.getByLabelText(/^Kenya/)).toBeChecked();
+    expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
+    act(() => screen.getByLabelText("Search filters").focus());
+    expect(cardTitles(container)).toEqual(["Country"]);
+  });
+
+  test("narrows the income group card to the matching groups", () => {
+    renderDrawer();
+    search("low");
+    expect(screen.getByText("Low income")).toBeInTheDocument();
+    expect(screen.getByText("Lower middle income")).toBeInTheDocument();
+    expect(screen.queryByText("High income")).toBeNull();
+  });
+
+  test("treats a term with nothing left after folding accents as no search", () => {
+    const { container } = renderDrawer();
+    search("^");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    expect(
+      container.querySelector(".filter-card-list__status"),
+    ).toBeEmptyDOMElement();
+  });
+
+  test("announces how many filters and values match, and nothing before a search", () => {
+    const { container } = renderDrawer();
+    const status = container.querySelector(".filter-card-list__status")!;
+    expect(status).toBeEmptyDOMElement();
+    search("outcome");
+    expect(status).toHaveTextContent("1 filter and 1 value match “outcome”");
+    search("ou");
+    expect(status).toHaveTextContent("3 filters and 2 values match “ou”");
+    search("journal");
+    expect(status).toHaveTextContent("1 value matches “journal”");
+    search("zzz");
+    expect(status).toHaveTextContent("No filters or values match “zzz”");
   });
 });

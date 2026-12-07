@@ -21,7 +21,7 @@ describe("matchFilter", () => {
   it("shows every value when only the title matches", () => {
     expect(
       matchFilter("Document type", DOCUMENT_TYPE_SCHEME.topConcepts, "document"),
-    ).toEqual({ shown: null, expanded: new Set() });
+    ).toEqual({ titleHit: true, hits: 0, shown: null, expanded: new Set() });
   });
 
   it("shows only the matching values when values match, even if the title also matches", () => {
@@ -40,12 +40,12 @@ describe("matchFilter", () => {
     );
   });
 
-  it("ignores case, accents and surrounding spaces", () => {
+  it("ignores case and accents in the values", () => {
     const values = [
       { uri: "CI", label: "Côte d'Ivoire" },
       { uri: "FR", label: "France" },
     ];
-    expect(matchFilter("Country", values, " COTE ")?.shown).toEqual(
+    expect(matchFilter("Country", values, "cote")?.shown).toEqual(
       new Set(["CI"]),
     );
   });
@@ -54,6 +54,8 @@ describe("matchFilter", () => {
     expect(
       matchFilter("Outcome", DEEP_OUTCOME_SCHEME_FIXTURE.topConcepts, "fees"),
     ).toEqual({
+      titleHit: false,
+      hits: 1,
       shown: new Set([URI_ACCESS, URI_EDUCATION_FINANCE, URI_SCHOOL_FEES]),
       expanded: new Set([URI_ACCESS, URI_EDUCATION_FINANCE, URI_SCHOOL_FEES]),
     });
@@ -63,6 +65,8 @@ describe("matchFilter", () => {
     expect(
       matchFilter("Outcome", DEEP_OUTCOME_SCHEME_FIXTURE.topConcepts, "access"),
     ).toEqual({
+      titleHit: false,
+      hits: 1,
       shown: new Set([
         URI_ACCESS,
         URI_EDUCATION_FINANCE,

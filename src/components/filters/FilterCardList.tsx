@@ -1,10 +1,14 @@
+import type { ComponentChildren, ComponentProps } from "preact";
+import { useRef, useState } from "preact/hooks";
+import { MagnifierIcon } from "@/components/common/icons";
 import { FilterCard } from "./FilterCard";
 import { ConceptSchemeFilter } from "./ConceptSchemeFilter";
 import { CountryFilter } from "./CountryFilter";
-import { FixedListFilter } from "./FixedListFilter";
+import { FixedListFilter, type FixedListOption } from "./FixedListFilter";
 import { YearRangeFilter } from "./YearRangeFilter";
 import { summary } from "./conceptSchemeFilterState";
-import { summary as countrySummary } from "./countryFilterState";
+import { countryRows, summary as countrySummary } from "./countryFilterState";
+import { foldText, matchFilter, type FilterMatch } from "./filterSearch";
 import { summary as yearSummary } from "./yearRangeFilterState";
 import {
   orderFilterItems,
@@ -14,7 +18,7 @@ import {
 import {
   schemeDisplayDescription,
   schemeDisplayLabel,
-  type ConceptScheme,
+  type Concept,
 } from "@/services/vocabulary/vocabularyService";
 import type { PinnedFilter } from "@/types/models";
 import { WB_INCOME_GROUPS } from "@/utils/wbIncomeGroup";
@@ -56,10 +60,69 @@ export function FilterCardList({
     pinned: pinnedFilters,
     showCountryDerivedFilters,
   });
-  const expanded = new Set(expandOnMountFilters);
+  const openOnMount = new Set<string>(expandOnMountFilters);
+  const [query, setQuery] = useState("");
+  // Cards the user opened or closed since the query last changed.
+  const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setToggled(new Map());
+  };
+
+  const term = foldText(query).trim();
+  const searching = term !== "";
+  const cards = items.map((item) => {
+    const spec = cardSpec(item, draft, countNoun, collapsibleConceptFilters);
+    const match = searching ? matchFilter(spec.title, spec.values, term) : null;
+    return { key: itemKey(item), spec, match };
+  });
 
   return (
     <>
+      <div class="filter-card-list__search">
+        <span class="filter-card-list__search-icon" aria-hidden="true">
+          <MagnifierIcon />
+        </span>
+        <input
+          ref={inputRef}
+          class="filter-card-list__search-input"
+          type="text"
+          autocomplete="off"
+          aria-label="Search filters"
+          placeholder="Search filters"
+          value={query}
+          onInput={(e) => changeQuery(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            // Escape clears the search before it closes the drawer.
+            if (e.key === "Escape" && query !== "") {
+              e.stopPropagation();
+              changeQuery("");
+            }
+          }}
+        />
+        {query !== "" && (
+          <button
+            type="button"
+            class="filter-card-list__search-clear"
+            aria-label="Clear search"
+            title="Clear search"
+            onClick={() => {
+              changeQuery("");
+              inputRef.current?.focus();
+            }}
+          >
+            ✕
+          </button>
+        )}
+      </div>
+      {/* Silent until a search: Visualise docks this list, so idle text would
+          be announced whenever the schemes load. */}
+      <p class="filter-card-list__status visually-hidden" aria-live="polite">
+        {searching && matchStatus(query, cards.map(({ match }) => match))}
+      </p>
       {draft.schemes === null && (
         <div class="filter-card-list__notice" role="alert">
           Concept filters couldn't be loaded. Those already applied stay in
@@ -71,118 +134,168 @@ export function FilterCardList({
           Filter counts unavailable.
         </div>
       )}
-      {items.map((item) =>
-        renderItem(item, draft, countNoun, expanded, collapsibleConceptFilters),
-      )}
+      {/* Hidden, not unmounted: an option list remembers which rows were ticked
+          earlier in the draft, and a remount would forget. */}
+      {cards.map(({ key, spec, match }) => {
+        const expanded =
+          toggled.get(key) ??
+          openByDefault(spec, match, searching, openOnMount.has(key));
+        return (
+          <FilterCard
+            key={key}
+            // A search never hides the card holding focus, nor an invalid value
+            // that blocks Apply.
+            hidden={searching && !match && !spec.invalid && key !== focusedKey}
+            title={spec.title}
+            titleTooltip={spec.titleTooltip}
+            summary={spec.summary}
+            expanded={expanded}
+            onToggle={() =>
+              setToggled((current) => new Map(current).set(key, !expanded))
+            }
+            onFocusWithin={(inside) => setFocusedKey(inside ? key : null)}
+          >
+            {spec.body(match?.shown ?? null)}
+          </FilterCard>
+        );
+      })}
     </>
   );
 }
 
-function renderItem(
+// What the list needs to show, search and narrow one card.
+interface CardSpec {
+  title: string;
+  titleTooltip?: string;
+  summary: string;
+  // The card's values as the filter search sees them.
+  values: readonly Concept[];
+  // A value that blocks Apply.
+  invalid?: boolean;
+  // `shown`: the values the search matched; null shows every value.
+  body: (shown: ReadonlySet<string> | null) => ComponentChildren;
+}
+
+function itemKey(item: FilterItem): string {
+  return item.kind === "scheme" ? item.scheme.uri : item.kind;
+}
+
+function cardSpec(
   item: FilterItem,
   draft: FilterDraft,
   countNoun: string,
-  expanded: ReadonlySet<string>,
-  collapsibleConceptFilters: boolean,
-) {
+  collapsible: boolean,
+): CardSpec {
   switch (item.kind) {
     case "year":
-      return (
-        <FilterCard
-          key="year"
-          title="Publication year"
-          summary={yearSummary(draft.yearDraft)}
-          expandOnMount={expanded.has("year")}
-        >
-          <YearRangeFilter
-            state={draft.yearDraft}
-            onChange={draft.setYearDraft}
-          />
-        </FilterCard>
-      );
-    case "country":
-      return (
-        <FilterCard
-          key="country"
-          title="Country"
-          summary={countrySummary(draft.countryDraft)}
-          expandOnMount={expanded.has("country")}
-        >
+      return {
+        title: "Publication year",
+        summary: yearSummary(draft.yearDraft),
+        values: [],
+        invalid: !draft.yearValidation.ok,
+        body: () => (
+          <YearRangeFilter state={draft.yearDraft} onChange={draft.setYearDraft} />
+        ),
+      };
+    case "country": {
+      const counts = draft.facetCounts?.countries ?? null;
+      const rows = countryRows(draft.countryDraft, counts);
+      return {
+        title: "Country",
+        summary: countrySummary(draft.countryDraft),
+        values: rows.map(({ code, name }) => ({ uri: code, label: name })),
+        body: (shown) => (
           <CountryFilter
+            rows={shown ? rows.filter(({ code }) => shown.has(code)) : rows}
             state={draft.countryDraft}
-            counts={draft.facetCounts?.countries ?? null}
+            counts={counts}
             countsLoading={draft.facetCountsLoading}
             countNoun={countNoun}
             onChange={draft.setCountryDraft}
           />
-        </FilterCard>
-      );
+        ),
+      };
+    }
     case "wbIncomeGroup":
-      return (
-        <FilterCard
-          key="wbIncomeGroup"
-          title="World Bank income group"
-          summary={selectionSummary(draft.wbIncomeGroupDraft)}
-          expandOnMount={expanded.has("wbIncomeGroup")}
-        >
-          <FixedListFilter
-            options={WB_INCOME_GROUPS}
-            selected={draft.wbIncomeGroupDraft}
-            counts={draft.facetCounts?.wbIncomeGroups ?? null}
+      return fixedListSpec("World Bank income group", WB_INCOME_GROUPS, {
+        selected: draft.wbIncomeGroupDraft,
+        counts: draft.facetCounts?.wbIncomeGroups ?? null,
+        countsLoading: draft.facetCountsLoading,
+        countNoun,
+        onChange: draft.setWbIncomeGroupDraft,
+      });
+    case "scheme": {
+      const { scheme } = item;
+      const state = draft.conceptStateFor(scheme);
+      return {
+        title: schemeDisplayLabel(scheme.label),
+        titleTooltip: schemeDisplayDescription(scheme.description),
+        summary: summary(state),
+        values: scheme.topConcepts,
+        body: () => (
+          <ConceptSchemeFilter
+            scheme={scheme}
+            state={state}
+            counts={draft.facetCounts?.concepts ?? null}
             countsLoading={draft.facetCountsLoading}
             countNoun={countNoun}
-            onChange={draft.setWbIncomeGroupDraft}
+            collapsible={collapsible}
+            onChange={(next) => draft.onSchemeChange(scheme, next)}
           />
-        </FilterCard>
-      );
-    case "scheme":
-      return (
-        <SchemeCard
-          key={item.scheme.uri}
-          scheme={item.scheme}
-          draft={draft}
-          countNoun={countNoun}
-          expandOnMount={expanded.has(item.scheme.uri)}
-          collapsible={collapsibleConceptFilters}
-        />
-      );
+        ),
+      };
+    }
   }
 }
 
-function selectionSummary(selected: ReadonlySet<string>): string {
-  return selected.size === 0 ? "" : `${selected.size} selected`;
+// A short fixed list of options with counts, such as the income groups.
+function fixedListSpec(
+  title: string,
+  options: readonly FixedListOption[],
+  props: Omit<ComponentProps<typeof FixedListFilter>, "options">,
+): CardSpec {
+  return {
+    title,
+    summary:
+      props.selected.size === 0 ? "" : `${props.selected.size} selected`,
+    values: options.map(({ id, name }) => ({ uri: id, label: name })),
+    body: (shown) => (
+      <FixedListFilter
+        {...props}
+        options={shown ? options.filter(({ id }) => shown.has(id)) : options}
+      />
+    ),
+  };
 }
 
-function SchemeCard({
-  scheme,
-  draft,
-  countNoun,
-  expandOnMount,
-  collapsible,
-}: {
-  scheme: ConceptScheme;
-  draft: FilterDraft;
-  countNoun: string;
-  expandOnMount: boolean;
-  collapsible: boolean;
-}) {
-  const state = draft.conceptStateFor(scheme);
-  return (
-    <FilterCard
-      title={schemeDisplayLabel(scheme.label)}
-      titleTooltip={schemeDisplayDescription(scheme.description)}
-      summary={summary(state)}
-      expandOnMount={expandOnMount}
-    >
-      <ConceptSchemeFilter
-        scheme={scheme}
-        state={state}
-        counts={draft.facetCounts?.concepts ?? null}
-        countsLoading={draft.facetCountsLoading}
-        countNoun={countNoun}
-        collapsible={collapsible}
-        onChange={(next) => draft.onSchemeChange(scheme, next)}
-      />
-    </FilterCard>
-  );
+// Until the user toggles it. An invalid card opens so its error shows; in a
+// search, a card opens unless only its title matched.
+function openByDefault(
+  spec: CardSpec,
+  match: FilterMatch | null,
+  searching: boolean,
+  openOnMount: boolean,
+): boolean {
+  if (spec.invalid) return true;
+  if (!searching) return openOnMount;
+  return match === null || match.shown !== null;
+}
+
+function matchStatus(
+  query: string,
+  matches: readonly (FilterMatch | null)[],
+): string {
+  let filters = 0;
+  let values = 0;
+  for (const match of matches) {
+    if (match?.titleHit) filters++;
+    values += match?.hits ?? 0;
+  }
+  const term = `“${query.trim()}”`;
+  if (filters + values === 0) return `No filters or values match ${term}`;
+  const parts = [];
+  if (filters) parts.push(`${filters} ${filters === 1 ? "filter" : "filters"}`);
+  if (values) parts.push(`${values} ${values === 1 ? "value" : "values"}`);
+  const verb = filters + values === 1 ? "matches" : "match";
+  return `${parts.join(" and ")} ${verb} ${term}`;
 }

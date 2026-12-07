@@ -12,8 +12,10 @@
   align-items: center;
 }
 
+/* No top padding: the filter search sticks at the padding edge, and a gap
+   there would let scrolled cards show above it. */
 .filter-drawer__body {
-  padding: var(--spacing-sm) 0;
+  padding: 0 0 var(--spacing-sm);
   display: flex;
   flex-direction: column;
 }
