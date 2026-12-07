@@ -8,7 +8,12 @@ import { FixedListFilter, type FixedListOption } from "./FixedListFilter";
 import { YearRangeFilter } from "./YearRangeFilter";
 import { summary } from "./conceptSchemeFilterState";
 import { countryRows, summary as countrySummary } from "./countryFilterState";
-import { foldText, matchFilter, type FilterMatch } from "./filterSearch";
+import {
+  foldText,
+  matchFilter,
+  narrow,
+  type FilterMatch,
+} from "./filterSearch";
 import { summary as yearSummary } from "./yearRangeFilterState";
 import {
   orderFilterItems,
@@ -155,7 +160,7 @@ export function FilterCardList({
             }
             onFocusWithin={(inside) => setFocusedKey(inside ? key : null)}
           >
-            {spec.body(match?.shown ?? null)}
+            {spec.body(match)}
           </FilterCard>
         );
       })}
@@ -172,8 +177,8 @@ interface CardSpec {
   values: readonly Concept[];
   // A value that blocks Apply.
   invalid?: boolean;
-  // `shown`: the values the search matched; null shows every value.
-  body: (shown: ReadonlySet<string> | null) => ComponentChildren;
+  // `match`: this card's search result, if any.
+  body: (match: FilterMatch | null) => ComponentChildren;
 }
 
 function itemKey(item: FilterItem): string {
@@ -204,9 +209,9 @@ function cardSpec(
         title: "Country",
         summary: countrySummary(draft.countryDraft),
         values: rows.map(({ code, name }) => ({ uri: code, label: name })),
-        body: (shown) => (
+        body: (match) => (
           <CountryFilter
-            rows={shown ? rows.filter(({ code }) => shown.has(code)) : rows}
+            rows={narrow(rows, match?.shown, ({ code }) => code)}
             state={draft.countryDraft}
             counts={counts}
             countsLoading={draft.facetCountsLoading}
@@ -232,7 +237,7 @@ function cardSpec(
         titleTooltip: schemeDisplayDescription(scheme.description),
         summary: summary(state),
         values: scheme.topConcepts,
-        body: () => (
+        body: (match) => (
           <ConceptSchemeFilter
             scheme={scheme}
             state={state}
@@ -240,6 +245,7 @@ function cardSpec(
             countsLoading={draft.facetCountsLoading}
             countNoun={countNoun}
             collapsible={collapsible}
+            search={match}
             onChange={(next) => draft.onSchemeChange(scheme, next)}
           />
         ),
@@ -259,10 +265,10 @@ function fixedListSpec(
     summary:
       props.selected.size === 0 ? "" : `${props.selected.size} selected`,
     values: options.map(({ id, name }) => ({ uri: id, label: name })),
-    body: (shown) => (
+    body: (match) => (
       <FixedListFilter
         {...props}
-        options={shown ? options.filter(({ id }) => shown.has(id)) : options}
+        options={narrow(options, match?.shown, ({ id }) => id)}
       />
     ),
   };

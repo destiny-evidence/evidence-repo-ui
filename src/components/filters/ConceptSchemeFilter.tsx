@@ -12,6 +12,7 @@ import type {
   ConceptScheme,
 } from "@/services/vocabulary/vocabularyService";
 import { FilterOptionRow, resolveCount, useEverSelected } from "./FilterOptions";
+import { narrow, type FilterMatch } from "./filterSearch";
 import "./ConceptSchemeFilter.css";
 
 interface ConceptSchemeFilterProps {
@@ -24,6 +25,7 @@ interface ConceptSchemeFilterProps {
   // codings are ancestor-closed — elsewhere a parent checkbox doesn't stand
   // for its children, so hiding them hides checkboxes users need.
   collapsible?: boolean;
+  search?: FilterMatch | null;
   onChange: (next: ConceptSchemeFilterState) => void;
 }
 
@@ -34,6 +36,7 @@ interface ConceptItemProps {
   countsLoading: boolean;
   countNoun: string;
   collapsible: boolean;
+  shown: ReadonlySet<string> | null;
   expanded: ReadonlySet<string>;
   checkedAncestors: ReadonlySet<string>;
   everSelected: ReadonlySet<string>;
@@ -48,6 +51,7 @@ function ConceptItem({
   countsLoading,
   countNoun,
   collapsible,
+  shown,
   expanded,
   checkedAncestors,
   everSelected,
@@ -117,7 +121,7 @@ function ConceptItem({
           id={collapsible ? childrenId : undefined}
           class="concept-scheme-filter__children"
         >
-          {concept.narrower!.map((child) => (
+          {narrow(concept.narrower!, shown, conceptUri).map((child) => (
             <ConceptItem
               key={child.uri}
               concept={child}
@@ -126,6 +130,7 @@ function ConceptItem({
               countsLoading={countsLoading}
               countNoun={countNoun}
               collapsible={collapsible}
+              shown={shown}
               expanded={expanded}
               checkedAncestors={checkedAncestors}
               everSelected={everSelected}
@@ -140,6 +145,19 @@ function ConceptItem({
 }
 
 const NONE_EXPANDED: ReadonlySet<string> = new Set();
+const conceptUri = (concept: Concept) => concept.uri;
+
+// A search opens the path to each match.
+function startingExpansion(
+  scheme: ConceptScheme,
+  state: ConceptSchemeFilterState,
+  collapsible: boolean,
+  search: FilterMatch | null,
+): ReadonlySet<string> {
+  if (!collapsible) return NONE_EXPANDED;
+  if (search?.shown) return search.expanded;
+  return defaultExpandedUris(scheme, state);
+}
 
 export function ConceptSchemeFilter({
   scheme,
@@ -148,13 +166,20 @@ export function ConceptSchemeFilter({
   countsLoading = false,
   countNoun = "results",
   collapsible = false,
+  search = null,
   onChange,
 }: ConceptSchemeFilterProps) {
-  // Seeded once: every surface remounts this component when applied filters
-  // change, so expansion never needs to follow `state` after mount.
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
-    collapsible ? defaultExpandedUris(scheme, state) : NONE_EXPANDED,
+  const [expanded, setExpanded] = useState(() =>
+    startingExpansion(scheme, state, collapsible, search),
   );
+  // Each new search term starts the expansion over. Reset in place, not by
+  // remounting, which would forget the rows ticked earlier in the draft.
+  const term = search?.term ?? "";
+  const [expandedFor, setExpandedFor] = useState(term);
+  if (term !== expandedFor) {
+    setExpandedFor(term);
+    setExpanded(startingExpansion(scheme, state, collapsible, search));
+  }
 
   const [everSelected, recordSelected] = useEverSelected(state);
 
@@ -178,7 +203,7 @@ export function ConceptSchemeFilter({
 
   return (
     <ul class="filter-options">
-      {scheme.topConcepts.map((concept) => (
+      {narrow(scheme.topConcepts, search?.shown, conceptUri).map((concept) => (
         <ConceptItem
           key={concept.uri}
           concept={concept}
@@ -187,6 +212,7 @@ export function ConceptSchemeFilter({
           countsLoading={countsLoading}
           countNoun={countNoun}
           collapsible={collapsible}
+          shown={search?.shown ?? null}
           expanded={expanded}
           checkedAncestors={checkedAncestors}
           everSelected={everSelected}

@@ -21,7 +21,13 @@ describe("matchFilter", () => {
   it("shows every value when only the title matches", () => {
     expect(
       matchFilter("Document type", DOCUMENT_TYPE_SCHEME.topConcepts, "document"),
-    ).toEqual({ titleHit: true, hits: 0, shown: null, expanded: new Set() });
+    ).toEqual({
+      term: "document",
+      titleHit: true,
+      hits: 0,
+      shown: null,
+      expanded: new Set(),
+    });
   });
 
   it("shows only the matching values when values match, even if the title also matches", () => {
@@ -54,6 +60,7 @@ describe("matchFilter", () => {
     expect(
       matchFilter("Outcome", DEEP_OUTCOME_SCHEME_FIXTURE.topConcepts, "fees"),
     ).toEqual({
+      term: "fees",
       titleHit: false,
       hits: 1,
       shown: new Set([URI_ACCESS, URI_EDUCATION_FINANCE, URI_SCHOOL_FEES]),
@@ -65,6 +72,7 @@ describe("matchFilter", () => {
     expect(
       matchFilter("Outcome", DEEP_OUTCOME_SCHEME_FIXTURE.topConcepts, "access"),
     ).toEqual({
+      term: "access",
       titleHit: false,
       hits: 1,
       shown: new Set([

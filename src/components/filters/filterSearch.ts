@@ -1,6 +1,8 @@
 import type { Concept } from "@/services/vocabulary/vocabularyService";
 
 export interface FilterMatch {
+  /** The search term this match answers. */
+  term: string;
   titleHit: boolean;
   /** Values matching by name or alternate label. */
   hits: number;
@@ -8,6 +10,15 @@ export interface FilterMatch {
   shown: ReadonlySet<string> | null;
   /** Matches and their ancestors, so the path to every match starts open. */
   expanded: ReadonlySet<string>;
+}
+
+// The items a search shows; all of them when `shown` is null or absent.
+export function narrow<T>(
+  items: readonly T[],
+  shown: ReadonlySet<string> | null | undefined,
+  id: (item: T) => string,
+): readonly T[] {
+  return shown ? items.filter((item) => shown.has(id(item))) : items;
 }
 
 // Diacritic-insensitive: typing "cote" matches "Côte d'Ivoire".
@@ -48,6 +59,6 @@ export function matchFilter(
   visit(values, []);
 
   const titleHit = contains(title);
-  if (hits > 0) return { titleHit, hits, shown, expanded };
-  return titleHit ? { titleHit, hits, shown: null, expanded } : null;
+  if (hits > 0) return { term, titleHit, hits, shown, expanded };
+  return titleHit ? { term, titleHit, hits, shown: null, expanded } : null;
 }

@@ -847,6 +847,16 @@ describe("FilterDrawer search", () => {
   const documentTypeCard = () =>
     screen.getByRole("button", { name: /^Document type/ });
 
+  function conceptLabels() {
+    const card = screen
+      .getByRole("button", { name: /^Outcome/ })
+      .closest(".filter-card")!;
+    return Array.from(
+      card.querySelectorAll(".filter-options__label"),
+      (label) => label.textContent,
+    );
+  }
+
   test("hides the cards that match neither by title nor by value", () => {
     const { container } = renderDrawer();
     search("journal");
@@ -953,6 +963,96 @@ describe("FilterDrawer search", () => {
     expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
     act(() => screen.getByLabelText("Search filters").focus());
     expect(cardTitles(container)).toEqual(["Country"]);
+  });
+
+  test("narrows a concept card to the matches, their ancestors and their descendants", () => {
+    renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+    search("fees");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+    search("access");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+      "Enrolment and Attendance",
+    ]);
+  });
+
+  test("opens the path to each match in a collapsible concept card, leaving its children closed", () => {
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    search("fees");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+    search("access");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "Enrolment and Attendance",
+    ]);
+  });
+
+  test("a new query, or clearing it, resets which concepts are open", () => {
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    search("access");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Child concepts of Education Finance" }),
+    );
+    expect(conceptLabels()).toContain("School Fees");
+    search("acces");
+    expect(conceptLabels()).not.toContain("School Fees");
+    search("fees");
+    search("");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "Enrolment and Attendance",
+      "Educational Outcomes and Learning",
+      "Returns to Education",
+    ]);
+  });
+
+  test("a concept card that loads during a search opens the path to its matches", () => {
+    const { rerender } = renderDrawer({
+      schemes: [],
+      collapsibleConceptFilters: true,
+    });
+    search("fees");
+    rerender({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+  });
+
+  test("a concept un-ticked before a search can be re-ticked after it", () => {
+    setCounts({ concepts: new Map([[URI_ACCESS, 5]]) });
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      appliedConceptFilters: [[URI_LEARNING]],
+    });
+    fireEvent.click(screen.getByLabelText("Educational Outcomes and Learning"));
+    search("fees");
+    search("");
+    expect(
+      screen.getByLabelText("Educational Outcomes and Learning"),
+    ).toBeEnabled();
   });
 
   test("narrows the income group card to the matching groups", () => {
