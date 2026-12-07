@@ -4,6 +4,7 @@ import {
   type CountryFilterState,
   type CountryRow,
 } from "./countryFilterState";
+import { MatchedText } from "./MatchedText";
 import "./CountryFilter.css";
 
 interface CountryFilterProps {
@@ -12,6 +13,7 @@ interface CountryFilterProps {
   counts?: ReadonlyMap<string, number> | null;
   countsLoading?: boolean;
   countNoun?: string;
+  highlight?: string;
   onChange: (next: CountryFilterState) => void;
 }
 
@@ -27,6 +29,7 @@ export function CountryFilter({
   counts = null,
   countsLoading = false,
   countNoun = "results",
+  highlight,
   onChange,
 }: CountryFilterProps) {
   return (
@@ -48,7 +51,9 @@ export function CountryFilter({
                   checked={selected}
                   onChange={() => onChange(toggleCountry(state, country.code))}
                 />
-                <span class="country-filter__label">{country.name}</span>
+                <span class="country-filter__label">
+                  <MatchedText text={country.name} term={highlight} />
+                </span>
                 {showCountBadge && (
                   <span
                     class={countClass}

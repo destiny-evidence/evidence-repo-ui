@@ -21,6 +21,32 @@ export function narrow<T>(
   return shown ? items.filter((item) => shown.has(id(item))) : items;
 }
 
+/**
+ * Where the folded `term` first occurs in `text`, as offsets into `text` that
+ * take whole characters and the accents after them; null when it does not.
+ */
+export function matchRange(text: string, term: string): [number, number] | null {
+  let folded = "";
+  // Where each folded unit's character starts and ends in `text`.
+  const starts: number[] = [];
+  const ends: number[] = [];
+  let offset = 0;
+  for (const char of text) {
+    const piece = foldText(char);
+    folded += piece;
+    for (let i = 0; i < piece.length; i++) {
+      starts.push(offset);
+      ends.push(offset + char.length);
+    }
+    offset += char.length;
+  }
+  const at = folded.indexOf(term);
+  if (at < 0) return null;
+  let end = ends[at + term.length - 1];
+  while (end < text.length && /\p{M}/u.test(text[end])) end++;
+  return [starts[at], end];
+}
+
 // Diacritic-insensitive: typing "cote" matches "Côte d'Ivoire".
 export function foldText(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();

@@ -151,6 +151,7 @@ export function FilterCardList({
             // A search never hides the card holding focus, nor an invalid value
             // that blocks Apply.
             hidden={searching && !match && !spec.invalid && key !== focusedKey}
+            highlight={match?.term}
             title={spec.title}
             titleTooltip={spec.titleTooltip}
             summary={spec.summary}
@@ -216,6 +217,7 @@ function cardSpec(
             counts={counts}
             countsLoading={draft.facetCountsLoading}
             countNoun={countNoun}
+            highlight={match?.term}
             onChange={draft.setCountryDraft}
           />
         ),
@@ -269,6 +271,7 @@ function fixedListSpec(
       <FixedListFilter
         {...props}
         options={narrow(options, match?.shown, ({ id }) => id)}
+        highlight={match?.term}
       />
     ),
   };

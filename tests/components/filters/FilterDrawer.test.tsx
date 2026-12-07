@@ -1055,12 +1055,28 @@ describe("FilterDrawer search", () => {
     ).toBeEnabled();
   });
 
+  test("marks the matched text in card titles and value rows", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    const marks = () =>
+      Array.from(
+        container.querySelectorAll(".filter-card:not([hidden]) mark"),
+        (mark) => mark.textContent,
+      );
+    search("outcome");
+    expect(marks()).toEqual(["Outcome", "Outcome"]);
+    search("KEN");
+    expect(marks()).toEqual(["Ken"]);
+    search("low");
+    expect(marks()).toEqual(["Low", "Low"]);
+  });
+
   test("narrows the income group card to the matching groups", () => {
     renderDrawer();
     search("low");
-    expect(screen.getByText("Low income")).toBeInTheDocument();
-    expect(screen.getByText("Lower middle income")).toBeInTheDocument();
-    expect(screen.queryByText("High income")).toBeNull();
+    expect(screen.getByLabelText(/^Low income/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Lower middle income/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^High income/)).toBeNull();
   });
 
   test("treats a term with nothing left after folding accents as no search", () => {

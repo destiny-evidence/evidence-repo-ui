@@ -36,7 +36,7 @@ interface ConceptItemProps {
   countsLoading: boolean;
   countNoun: string;
   collapsible: boolean;
-  shown: ReadonlySet<string> | null;
+  search: FilterMatch | null;
   expanded: ReadonlySet<string>;
   checkedAncestors: ReadonlySet<string>;
   everSelected: ReadonlySet<string>;
@@ -51,7 +51,7 @@ function ConceptItem({
   countsLoading,
   countNoun,
   collapsible,
-  shown,
+  search,
   expanded,
   checkedAncestors,
   everSelected,
@@ -80,6 +80,7 @@ function ConceptItem({
     <FilterOptionRow
       label={concept.label}
       labelTooltip={concept.definition || undefined}
+      highlight={search?.term}
       count={resolveCount(counts, concept.uri)}
       countTooltip={countTooltip}
       countsLoading={countsLoading}
@@ -121,7 +122,7 @@ function ConceptItem({
           id={collapsible ? childrenId : undefined}
           class="concept-scheme-filter__children"
         >
-          {narrow(concept.narrower!, shown, conceptUri).map((child) => (
+          {narrow(concept.narrower!, search?.shown, conceptUri).map((child) => (
             <ConceptItem
               key={child.uri}
               concept={child}
@@ -130,7 +131,7 @@ function ConceptItem({
               countsLoading={countsLoading}
               countNoun={countNoun}
               collapsible={collapsible}
-              shown={shown}
+              search={search}
               expanded={expanded}
               checkedAncestors={checkedAncestors}
               everSelected={everSelected}
@@ -212,7 +213,7 @@ export function ConceptSchemeFilter({
           countsLoading={countsLoading}
           countNoun={countNoun}
           collapsible={collapsible}
-          shown={search?.shown ?? null}
+          search={search}
           expanded={expanded}
           checkedAncestors={checkedAncestors}
           everSelected={everSelected}

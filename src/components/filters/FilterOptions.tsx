@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Tooltip } from "../common/Tooltip";
+import { MatchedText } from "./MatchedText";
 import "./FilterOptions.css";
 
 const countFormatter = new Intl.NumberFormat();
@@ -38,6 +39,7 @@ export function useEverSelected(
 interface FilterOptionRowProps {
   label: string;
   labelTooltip?: string;
+  highlight?: string;
   count: number | undefined;
   countTooltip?: string;
   countsLoading: boolean;
@@ -52,6 +54,7 @@ interface FilterOptionRowProps {
 export function FilterOptionRow({
   label,
   labelTooltip,
+  highlight,
   count,
   countTooltip,
   countsLoading,
@@ -74,7 +77,7 @@ export function FilterOptionRow({
       }`}
       tabIndex={labelTooltip ? 0 : undefined}
     >
-      {label}
+      <MatchedText text={label} term={highlight} />
     </span>
   );
   const countNode = count !== undefined && count > 0 && (

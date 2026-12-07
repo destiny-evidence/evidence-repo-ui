@@ -2,6 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useId, useRef, useState } from "preact/hooks";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/common/icons";
 import { Tooltip } from "@/components/common/Tooltip";
+import { MatchedText } from "./MatchedText";
 import "./FilterCard.css";
 
 interface FilterCardProps {
@@ -11,6 +12,7 @@ interface FilterCardProps {
   expanded: boolean;
   onToggle: () => void;
   hidden?: boolean;
+  highlight?: string;
   onFocusWithin?: (inside: boolean) => void;
   children: ComponentChildren;
 }
@@ -22,6 +24,7 @@ export function FilterCard({
   expanded,
   onToggle,
   hidden,
+  highlight,
   onFocusWithin,
   children,
 }: FilterCardProps) {
@@ -69,7 +72,7 @@ export function FilterCard({
                 : "filter-card__title"
             }
           >
-            {title}
+            <MatchedText text={title} term={highlight} />
           </span>
         </Tooltip>
         {showSummary && (

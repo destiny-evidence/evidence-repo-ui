@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchFilter } from "@/components/filters/filterSearch";
+import { matchFilter, matchRange } from "@/components/filters/filterSearch";
 import {
   DEEP_OUTCOME_SCHEME_FIXTURE,
   DOCUMENT_TYPE_SCHEME,
@@ -83,5 +83,21 @@ describe("matchFilter", () => {
       ]),
       expanded: new Set([URI_ACCESS]),
     });
+  });
+});
+
+describe("matchRange", () => {
+  it("maps a match ignoring case and accents back to the original text", () => {
+    expect(matchRange("São Tomé and Príncipe", "tome")).toEqual([4, 8]);
+  });
+
+  it("keeps whole characters: a decomposed accent, or both halves of an emoji", () => {
+    expect(matchRange("Co\u0302te d'Ivoire", "co")).toEqual([0, 3]);
+    expect(matchRange("Go \u{1F680} now", "go \u{1F680}")).toEqual([0, 5]);
+  });
+
+  it("finds the first occurrence, or nothing", () => {
+    expect(matchRange("Learning to learn", "learn")).toEqual([0, 5]);
+    expect(matchRange("Learning to learn", "teach")).toBeNull();
   });
 });
