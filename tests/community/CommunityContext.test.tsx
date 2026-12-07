@@ -83,6 +83,52 @@ describe("useCommunity", () => {
     expect(screen.getByTestId("community")).toHaveTextContent("Education");
   });
 
+  describe("favicon", () => {
+    function faviconHref() {
+      return document
+        .querySelector<HTMLLinkElement>('link[rel="icon"]')
+        ?.getAttribute("href");
+    }
+
+    beforeEach(() => {
+      document.head.querySelectorAll('link[rel="icon"]').forEach((l) => l.remove());
+    });
+
+    test("uses the community's own favicon when it has one", () => {
+      setPath("/destiny");
+      render(
+        <CommunityProvider>
+          <TestConsumer />
+        </CommunityProvider>,
+      );
+      expect(faviconHref()).toMatch(/destiny-favicon\.png/);
+    });
+
+    test("falls back to the default favicon for a community without one", () => {
+      setPath("/esea");
+      render(
+        <CommunityProvider>
+          <TestConsumer />
+        </CommunityProvider>,
+      );
+      expect(faviconHref()).toMatch(/favicon\.svg/);
+    });
+
+    test("swaps back to the default favicon when navigating away", () => {
+      setPath("/destiny");
+      render(
+        <CommunityProvider>
+          <TestConsumer />
+        </CommunityProvider>,
+      );
+      act(() => {
+        setPath("/hpv");
+        window.dispatchEvent(new Event(URL_CHANGE_EVENT));
+      });
+      expect(faviconHref()).toMatch(/favicon\.svg/);
+    });
+  });
+
   test("throws when used outside CommunityProvider", () => {
     // Suppress Preact's expected error noise from the throw during render.
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -120,6 +120,8 @@ export interface Community {
   externalResources?: ExternalResource[];
   // Image URL shown in the header in place of the name and the "E" mark.
   logo?: string;
+  // Browser-tab icon URL; absent ⇒ the default "E" mark.
+  favicon?: string;
 }
 
 export type Visibility = "public" | "restricted" | "hidden";

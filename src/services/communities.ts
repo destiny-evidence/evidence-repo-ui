@@ -8,6 +8,7 @@ import type {
 import { rawSourcePatterns } from "@/services/codingInstitution";
 import { publishedVocabularyId } from "@/services/vocabulary/vocabularyService";
 import destinyLogo from "@/assets/destiny-logo.svg";
+import destinyFavicon from "@/assets/destiny-favicon.png";
 
 function requireEnv(name: string, value: string | undefined): string {
   if (typeof value !== "string" || value === "") {
@@ -219,6 +220,7 @@ const COMMUNITIES: Community[] = [
     slug: "destiny",
     name: "DESTINY",
     logo: destinyLogo,
+    favicon: destinyFavicon,
     listed: true,
     defaultAnnotations: ["domain-inclusion/destiny-high-recall"],
     ...vocabulary(
