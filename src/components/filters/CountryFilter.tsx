@@ -1,6 +1,7 @@
 import { useMemo, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { countryName } from "@/utils/country";
+import { foldText } from "./filterSearch";
 import {
   isSelected,
   toggleCountry,
@@ -25,11 +26,6 @@ const countFormatter = new Intl.NumberFormat();
 
 function formatCount(n: number): string {
   return countFormatter.format(n);
-}
-
-// Diacritic-insensitive: typing "cote" matches "Côte d'Ivoire".
-function fold(s: string): string {
-  return s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
 export function CountryFilter({
@@ -57,9 +53,9 @@ export function CountryFilter({
   }, [counts, state]);
 
   const visible = useMemo(() => {
-    const needle = fold(query.trim());
+    const needle = foldText(query.trim());
     if (needle === "") return rows;
-    return rows.filter((r) => fold(r.name).includes(needle));
+    return rows.filter((r) => foldText(r.name).includes(needle));
   }, [rows, query]);
 
   return (
