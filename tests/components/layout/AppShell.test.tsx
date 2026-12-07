@@ -56,6 +56,20 @@ describe("AppShell header", () => {
     expect(screen.queryByText("E")).not.toBeInTheDocument();
   });
 
+  test("shows the DESTINY version label under the logo", () => {
+    history.replaceState(null, "", "/destiny");
+    renderShell();
+    expect(screen.getByText("V0.2 (beta)")).toBeInTheDocument();
+  });
+
+  test("shows no version label for a community without one", () => {
+    history.replaceState(null, "", "/esea");
+    renderShell();
+    expect(
+      screen.getByText("Evidence Repository").parentElement,
+    ).toHaveTextContent(/^Evidence Repository\s*Education$/);
+  });
+
   test("omits the community name when not on a community route", () => {
     history.replaceState(null, "", "/");
     renderShell();

@@ -221,6 +221,7 @@ const COMMUNITIES: Community[] = [
     name: "DESTINY",
     logo: destinyLogo,
     favicon: destinyFavicon,
+    versionLabel: "V0.2 (beta)",
     listed: true,
     defaultAnnotations: ["domain-inclusion/destiny-high-recall"],
     ...vocabulary(
@@ -263,7 +264,14 @@ const COMMUNITIES: Community[] = [
     copy: buildCopy("DESTINY", {
       corpusDescriptor: "climate and health research",
     }),
-    externalResources: [],
+    externalResources: [
+      {
+        title: "About DESTINY repository",
+        description:
+          "Methods and versions",
+        href: "https://destiny-evidence.org/destiny-repository/",
+      },
+    ],
   },
   {
     slug: "gpd",
