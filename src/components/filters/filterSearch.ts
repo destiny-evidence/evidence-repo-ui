@@ -59,9 +59,8 @@ export function normaliseForSearch(text: string): string {
 }
 
 /**
- * Match one filter card against a search term, already normalised and trimmed.
- * Value matches decide what the card shows; a title-only match shows every
- * value. Null: no match.
+ * Match one card against a normalised, trimmed term, or null. Value matches
+ * decide what the card shows; a title-only match shows every value.
  */
 export function matchFilter(
   title: string,
