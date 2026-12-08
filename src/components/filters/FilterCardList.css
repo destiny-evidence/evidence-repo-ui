@@ -98,6 +98,10 @@
   color: var(--color-text-primary);
 }
 
+.filter-card-list__check-error {
+  color: var(--color-danger);
+}
+
 .filter-card-list__no-match-actions {
   display: flex;
   flex-direction: column;

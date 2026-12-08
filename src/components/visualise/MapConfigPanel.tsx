@@ -16,6 +16,7 @@ import { track } from "@/analytics/matomo";
 import type { MapCategory } from "@/analytics/events";
 import { offeredLiteralAxes } from "@/services/evidenceMap";
 import { axisToken } from "@/services/crossFacets";
+import type { SearchParams } from "@/services/searchParams";
 import type { EvidenceMapAxes, MapAxis } from "@/types/models";
 import { MapAxisFields } from "./MapAxisFields";
 import "./MapConfigPanel.css";
@@ -42,6 +43,8 @@ interface MapConfigPanelInnerProps extends FilterDraftInputs, FilterCardOptions 
   // Community defaults — what "Reset all" restores the axes to.
   defaultAxes: EvidenceMapAxes;
   onApply: (next: { axes: EvidenceMapAxes; filters: AppliedFilters }) => void;
+  // Checks that a keyword search from the filters has results before it applies.
+  countMatches: (params: SearchParams) => Promise<number>;
 }
 
 function axesEqual(a: EvidenceMapAxes, b: EvidenceMapAxes): boolean {
@@ -192,6 +195,8 @@ interface MapFilterPanelProps
   category: MapCategory;
   mapAxes?: readonly MapAxis[];
   onApply: (filters: AppliedFilters) => void;
+  // Checks that a keyword search from the filters has results before it applies.
+  countMatches: (params: SearchParams) => Promise<number>;
 }
 
 /** The configure panel with only the filters, for maps with fixed axes. */
@@ -229,6 +234,7 @@ function MapFilterPanelInner({
   category,
   mapAxes,
   onApply,
+  countMatches,
   ...cardOptions
 }: Omit<MapFilterPanelProps, keyof PanelChromeProps | "loading" | "label">) {
   const draft = useFilterDraft({
@@ -267,6 +273,7 @@ function MapFilterPanelInner({
           draft={draft}
           showCountryDerivedFilters={showCountryDerivedFilters}
           onSearchText={handleSearchText}
+          countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}
           {...cardOptions}
         />
       </div>
@@ -291,6 +298,7 @@ function MapConfigPanelInner({
   params,
   showCountryDerivedFilters = true,
   onApply,
+  countMatches,
   ...cardOptions
 }: MapConfigPanelInnerProps) {
   const [draftAxes, setDraftAxes] = useState<EvidenceMapAxes>(appliedAxes);
@@ -356,6 +364,7 @@ function MapConfigPanelInner({
             draft={draft}
             showCountryDerivedFilters={showCountryDerivedFilters}
             onSearchText={handleSearchText}
+            countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}
             {...cardOptions}
           />
         </section>

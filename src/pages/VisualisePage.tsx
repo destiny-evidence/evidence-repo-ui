@@ -675,6 +675,9 @@ function EvidenceMapView({
         params={params}
         countNoun={noun}
         onApply={handleApply}
+        countMatches={(next) =>
+          countSearchMatches(next, community.defaultAnnotations)
+        }
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}
         hideButtonRef={hideRef}

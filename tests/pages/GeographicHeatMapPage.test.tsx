@@ -278,7 +278,8 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Country Clickthrough").map((e) => e[3])).toEqual(["Kenya"]);
   });
 
-  test("a keyword search from the filter search redraws the heat map with the panel's ticks", () => {
+  test("a keyword search from the filter search checks, then redraws, with the panel's ticks", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     renderAt("?q=heat");
     fireEvent.click(screen.getByLabelText("Secondary"));
     fireEvent.input(screen.getByLabelText("Search filters"), {
@@ -287,25 +288,34 @@ describe("GeographicHeatMapPage", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }),
     );
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+      ),
+    );
+    expect(mockSearchReferences).toHaveBeenCalledWith(
+      "zzz",
+      expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
   });
 
-  test("a keyword search for the keyword in use redraws only once a filter changes", () => {
+  test("a keyword search for the keyword in use redraws only once a filter changes", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     renderAt("?q=zzz");
     const box = () => screen.getByLabelText("Search filters");
     const keywordSearch = () =>
       screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
     fireEvent.input(box(), { target: { value: "zzz" } });
     fireEvent.click(keywordSearch());
+    await waitFor(() => expect(box()).toHaveValue(""));
     expect(mockNavigate).not.toHaveBeenCalled();
-    expect(box()).toHaveValue("");
     fireEvent.click(screen.getByLabelText("Secondary"));
     fireEvent.input(box(), { target: { value: "zzz" } });
     fireEvent.click(keywordSearch());
-    expect(mockNavigate).toHaveBeenCalledWith(
-      "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+      ),
     );
   });
 

@@ -1,5 +1,13 @@
 import { describe, test, expect, vi } from "vitest";
-import { render, screen, fireEvent, within, cleanup } from "@testing-library/preact";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  within,
+  cleanup,
+  waitFor,
+} from "@testing-library/preact";
 
 // Inert facet-count fetch across the suite (the panel previews the draft via it).
 vi.mock("@/hooks/useSearchFacets", () => ({
@@ -15,7 +23,7 @@ import {
 import type { ComponentProps } from "preact";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import type { EvidenceMapAxes } from "@/types/models";
-import { makeSearchParams } from "../../fixtures";
+import { deferred, makeSearchParams } from "../../fixtures";
 import {
   DEEP_OUTCOME_SCHEME_FIXTURE,
   DOCUMENT_TYPE_SCHEME,
@@ -50,6 +58,7 @@ const baseProps: PanelProps = {
   params: makeSearchParams(),
   countNoun: "investigations",
   onApply: noop,
+  countMatches: () => Promise.resolve(1),
 };
 
 function renderPanel(overrides: Partial<PanelProps> = {}) {
@@ -276,23 +285,82 @@ describe("MapConfigPanel", () => {
 });
 
 describe("keyword search from the filter search", () => {
-  test("applies the axes and filters with the typed text", () => {
+  const box = () => screen.getByLabelText("Search filters");
+  const keywordSearch = () =>
+    screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
+  function searchText(value: string) {
+    fireEvent.input(box(), { target: { value } });
+  }
+
+  test("checks the keyword has results, then applies it with the axes chosen meanwhile", async () => {
     const onApply = vi.fn();
-    renderPanel({ onApply });
+    const check = deferred<number>();
+    const countMatches = vi.fn(() => check.promise);
+    renderPanel({ onApply, countMatches });
+    searchText("zzz");
+    fireEvent.click(keywordSearch());
+    expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
+    expect(countMatches).toHaveBeenCalledWith(expect.objectContaining({ q: "zzz" }));
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
-    fireEvent.input(screen.getByLabelText("Search filters"), {
-      target: { value: "zzz" },
+    check.resolve(4);
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith({
+        axes: { row: AXES.column, column: AXES.row },
+        filters: expect.objectContaining({ q: "zzz" }),
+      }),
+    );
+  });
+
+  test("keeps the draft and says why when the keyword has no results or can't be checked", async () => {
+    const onApply = vi.fn();
+    const countMatches = vi
+      .fn()
+      .mockResolvedValueOnce(0)
+      .mockRejectedValueOnce(new Error("search failed"));
+    renderPanel({ onApply, countMatches });
+    searchText("zzz");
+    fireEvent.click(keywordSearch());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No investigations match “zzz” with these filters.",
+    );
+    fireEvent.click(keywordSearch());
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn’t check the search. Try again.",
+      ),
+    );
+    expect(onApply).not.toHaveBeenCalled();
+    expect(box()).toHaveValue("zzz");
+  });
+
+  test("drops a check that finishes after the search text or filters change, or after unmount", async () => {
+    const onApply = vi.fn();
+    const checks = [deferred<number>(), deferred<number>(), deferred<number>()];
+    const countMatches = vi.fn();
+    for (const check of checks) countMatches.mockReturnValueOnce(check.promise);
+    const { unmount } = renderPanel({
+      onApply,
+      countMatches,
+      appliedWbIncomeGroupIds: ["LIC"],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
-    expect(onApply).toHaveBeenCalledWith({
-      axes: { row: AXES.column, column: AXES.row },
-      filters: expect.objectContaining({ q: "zzz" }),
-    });
+    searchText("zzz");
+    fireEvent.click(keywordSearch());
+    searchText("zzzz");
+    await act(async () => checks[0].resolve(5));
+    searchText("zzz");
+    fireEvent.click(keywordSearch());
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    await act(async () => checks[1].resolve(5));
+    fireEvent.click(keywordSearch());
+    unmount();
+    await act(async () => checks[2].resolve(5));
+    expect(countMatches).toHaveBeenCalledTimes(3);
+    expect(onApply).not.toHaveBeenCalled();
   });
 });
 
 describe("keyword search for the keyword in use", () => {
-  test("applies nothing until the axes or filters change, and clears the filter search", () => {
+  test("applies nothing until the axes or filters change, and clears the filter search", async () => {
     const onApply = vi.fn();
     renderPanel({ onApply, params: makeSearchParams({ q: "zzz" }) });
     const box = () => screen.getByLabelText("Search filters");
@@ -300,15 +368,17 @@ describe("keyword search for the keyword in use", () => {
       screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
     fireEvent.input(box(), { target: { value: "zzz" } });
     fireEvent.click(keywordSearch());
+    await waitFor(() => expect(box()).toHaveValue(""));
     expect(onApply).not.toHaveBeenCalled();
-    expect(box()).toHaveValue("");
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
     fireEvent.input(box(), { target: { value: "zzz" } });
     fireEvent.click(keywordSearch());
-    expect(onApply).toHaveBeenCalledWith({
-      axes: { row: AXES.column, column: AXES.row },
-      filters: expect.objectContaining({ q: "zzz" }),
-    });
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith({
+        axes: { row: AXES.column, column: AXES.row },
+        filters: expect.objectContaining({ q: "zzz" }),
+      }),
+    );
   });
 });
 
