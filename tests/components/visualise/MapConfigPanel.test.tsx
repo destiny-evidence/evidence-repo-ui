@@ -29,6 +29,9 @@ import {
   DOCUMENT_TYPE_SCHEME,
   OUTCOME_SCHEME_FIXTURE,
   URI_JOURNAL,
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
 } from "../filters/fixtures";
 
 const SCHEMES: ConceptScheme[] = [OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME];
@@ -285,20 +288,13 @@ describe("MapConfigPanel", () => {
 });
 
 describe("keyword search from the filter search", () => {
-  const box = () => screen.getByLabelText("Search filters");
-  const keywordSearch = () =>
-    screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
-  function searchText(value: string) {
-    fireEvent.input(box(), { target: { value } });
-  }
-
   test("checks the keyword has results, then applies it with the axes chosen meanwhile", async () => {
     const onApply = vi.fn();
     const check = deferred<number>();
     const countMatches = vi.fn(() => check.promise);
     renderPanel({ onApply, countMatches });
-    searchText("zzz");
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
     expect(countMatches).toHaveBeenCalledWith("zzz", expect.anything());
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
@@ -318,19 +314,19 @@ describe("keyword search from the filter search", () => {
       .mockResolvedValueOnce(0)
       .mockRejectedValueOnce(new Error("search failed"));
     renderPanel({ onApply, countMatches });
-    searchText("zzz");
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No investigations match “zzz” with these filters.",
     );
-    fireEvent.click(keywordSearch());
+    fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Couldn’t check the search. Try again.",
       ),
     );
     expect(onApply).not.toHaveBeenCalled();
-    expect(box()).toHaveValue("zzz");
+    expect(filterSearchBox()).toHaveValue("zzz");
   });
 
   test("drops a check that finishes after the search text or filters change, or after unmount", async () => {
@@ -343,15 +339,15 @@ describe("keyword search from the filter search", () => {
       countMatches,
       appliedWbIncomeGroupIds: ["LIC"],
     });
-    searchText("zzz");
-    fireEvent.click(keywordSearch());
-    searchText("zzzz");
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    searchFilters("zzzz");
     await act(async () => checks[0].resolve(5));
-    searchText("zzz");
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     await act(async () => checks[1].resolve(5));
-    fireEvent.click(keywordSearch());
+    fireEvent.click(keywordSearchButton("zzz"));
     unmount();
     await act(async () => checks[2].resolve(5));
     expect(countMatches).toHaveBeenCalledTimes(3);
@@ -363,16 +359,13 @@ describe("keyword search for the keyword in use", () => {
   test("applies nothing until the axes or filters change, and clears the filter search", async () => {
     const onApply = vi.fn();
     renderPanel({ onApply, params: makeSearchParams({ q: "zzz" }) });
-    const box = () => screen.getByLabelText("Search filters");
-    const keywordSearch = () =>
-      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
-    fireEvent.input(box(), { target: { value: "zzz" } });
-    fireEvent.click(keywordSearch());
-    await waitFor(() => expect(box()).toHaveValue(""));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
     expect(onApply).not.toHaveBeenCalled();
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
-    fireEvent.input(box(), { target: { value: "zzz" } });
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() =>
       expect(onApply).toHaveBeenCalledWith({
         axes: { row: AXES.column, column: AXES.row },

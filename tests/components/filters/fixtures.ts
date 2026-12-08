@@ -1,3 +1,4 @@
+import { fireEvent, screen } from "@testing-library/preact";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 
 // Real concept URIs from ESEA's OutcomeScheme. Exported so tests can
@@ -80,3 +81,12 @@ export const DOCUMENT_TYPE_SCHEME: ConceptScheme = {
   label: "Document type",
   topConcepts: [{ uri: URI_JOURNAL, label: "Journal Article" }],
 };
+
+export const filterSearchBox = () => screen.getByLabelText("Search filters");
+
+export function searchFilters(text: string) {
+  fireEvent.input(filterSearchBox(), { target: { value: text } });
+}
+
+export const keywordSearchButton = (text: string) =>
+  screen.getByRole("button", { name: `Search titles and abstracts for “${text}”` });

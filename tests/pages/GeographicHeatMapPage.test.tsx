@@ -5,6 +5,11 @@ import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import type { FacetTotals } from "@/types/models";
 import type { GeographicHeatMapProps } from "@/components/visualise/GeographicHeatMap";
 import { makeCommunity } from "../fixtures";
+import {
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
+} from "../components/filters/fixtures";
 
 const {
   mockUseCommunity,
@@ -282,12 +287,8 @@ describe("GeographicHeatMapPage", () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     renderAt("?q=heat");
     fireEvent.click(screen.getByLabelText("Secondary"));
-    fireEvent.input(screen.getByLabelText("Search filters"), {
-      target: { value: "zzz" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }),
-    );
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith(
         "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
@@ -305,16 +306,13 @@ describe("GeographicHeatMapPage", () => {
   test("a keyword search for the keyword in use redraws only once a filter changes", async () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     renderAt("?q=zzz");
-    const box = () => screen.getByLabelText("Search filters");
-    const keywordSearch = () =>
-      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
-    fireEvent.input(box(), { target: { value: "zzz" } });
-    fireEvent.click(keywordSearch());
-    await waitFor(() => expect(box()).toHaveValue(""));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
     expect(mockNavigate).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText("Secondary"));
-    fireEvent.input(box(), { target: { value: "zzz" } });
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith(
         "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",

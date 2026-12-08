@@ -17,6 +17,8 @@ import {
   URI_LEARNING,
   URI_RETURNS,
   URI_ACCESS,
+  keywordSearchButton,
+  searchFilters,
 } from "../components/filters/fixtures";
 
 function searchPageTree() {
@@ -910,12 +912,8 @@ describe("SearchPage", () => {
 
       fireEvent.click(screen.getByRole("button", { name: /Refine/ }));
       fireEvent.click(screen.getByLabelText("Returns to Education"));
-      fireEvent.input(screen.getByLabelText("Search filters"), {
-        target: { value: "zzz" },
-      });
-      fireEvent.click(
-        await screen.findByRole("button", { name: "Search titles and abstracts for “zzz”" }),
-      );
+      searchFilters("zzz");
+      fireEvent.click(await waitFor(() => keywordSearchButton("zzz")));
 
       await waitFor(() => {
         const url = new URLSearchParams(window.location.search);

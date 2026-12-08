@@ -9,6 +9,10 @@ import {
 import { VisualisePage } from "@/pages/VisualisePage";
 import { parseSearchParams, type SearchParams } from "@/services/searchParams";
 import { makeCommunity } from "../fixtures";
+import {
+  keywordSearchButton,
+  searchFilters,
+} from "../components/filters/fixtures";
 import type { EvidenceMapAxes, ReferenceCrossFacetResult } from "@/types/models";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import {
@@ -1474,10 +1478,8 @@ describe("VisualisePage analytics", () => {
   test("names the evidence map as the filter search's analytics source", () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 0, is_lower_bound: false } });
     render(<VisualisePage />);
-    fireEvent.input(screen.getByLabelText("Search filters"), {
-      target: { value: "zzz" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
       ["trackEvent", "Filters", "Search Started", "EvidenceMap", undefined],
       ["trackEvent", "Filters", "Keyword Search Clicked", "EvidenceMap", undefined],
@@ -1906,10 +1908,8 @@ describe("VisualisePage on small screens", () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     render(<VisualisePage />);
     fireEvent.click(screen.getByLabelText("Secondary"));
-    fireEvent.input(screen.getByLabelText("Search filters"), {
-      target: { value: "zzz" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
     const url = mockNavigate.mock.calls.at(-1)?.[0];
     expect(url).toContain("q=zzz");

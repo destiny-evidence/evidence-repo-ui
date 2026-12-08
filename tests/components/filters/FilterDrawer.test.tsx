@@ -23,6 +23,9 @@ import {
   URI_ACCESS,
   URI_JOURNAL,
   URI_LEARNING,
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
 } from "./fixtures";
 
 const mockUseSearchFacets = vi.mocked(useSearchFacets);
@@ -831,12 +834,6 @@ describe("collapsible concept filters", () => {
 });
 
 describe("FilterDrawer search", () => {
-  function search(value: string) {
-    fireEvent.input(screen.getByLabelText("Search filters"), {
-      target: { value },
-    });
-  }
-
   function cardTitles(container: Element) {
     return Array.from(
       container.querySelectorAll(".filter-card:not([hidden]) .filter-card__title"),
@@ -859,34 +856,34 @@ describe("FilterDrawer search", () => {
 
   test("hides the cards that match neither by title nor by value", () => {
     const { container } = renderDrawer();
-    search("journal");
+    searchFilters("journal");
     expect(cardTitles(container)).toEqual(["Document type"]);
   });
 
   test("opens a card when its values match, but not when only its title does", () => {
     renderDrawer();
-    search("journal");
+    searchFilters("journal");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
-    search("document");
+    searchFilters("document");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
   });
 
   test("only a new search term resets the cards the user opened or closed", () => {
     renderDrawer();
-    search("journal");
+    searchFilters("journal");
     fireEvent.click(documentTypeCard());
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
-    search("JOURNAL ");
+    searchFilters("JOURNAL ");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
-    search("journa");
+    searchFilters("journa");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
   });
 
   test("clearing the search restores every card, closed, and keeps focus in the box", () => {
     const { container } = renderDrawer();
-    search("journal");
+    searchFilters("journal");
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    const box = screen.getByLabelText("Search filters");
+    const box = filterSearchBox();
     expect(box).toHaveValue("");
     expect(document.activeElement).toBe(box);
     expect(cardTitles(container)).toHaveLength(5);
@@ -896,8 +893,8 @@ describe("FilterDrawer search", () => {
   test("Escape clears the search first, then closes the drawer", () => {
     const onCancel = vi.fn();
     const { container } = renderDrawer({ onCancel });
-    search("journal");
-    const box = screen.getByLabelText("Search filters");
+    searchFilters("journal");
+    const box = filterSearchBox();
     fireEvent.keyDown(box, { key: "Escape" });
     expect(box).toHaveValue("");
     expect(cardTitles(container)).toHaveLength(5);
@@ -909,7 +906,7 @@ describe("FilterDrawer search", () => {
   test("finds countries by name, ignoring case and surrounding spaces", () => {
     setCounts({ countries: new Map([["KE", 12], ["FR", 3]]) });
     renderDrawer();
-    search(" KENYA ");
+    searchFilters(" KENYA ");
     expect(screen.getByRole("button", { name: /^Country/ })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -925,8 +922,8 @@ describe("FilterDrawer search", () => {
       expandOnMountFilters: ["wbIncomeGroup"],
     });
     fireEvent.click(screen.getByLabelText(/^Low income/));
-    search("journal");
-    search("");
+    searchFilters("journal");
+    searchFilters("");
     expect(screen.getByLabelText(/^Low income/)).toBeEnabled();
   });
 
@@ -937,15 +934,15 @@ describe("FilterDrawer search", () => {
       target: { value: "20" },
     });
     const error = () => screen.getByText("Start year must be a 4-digit number.");
-    search("kenya");
+    searchFilters("kenya");
     expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
     expect(error()).toBeVisible();
     expect(
       container.querySelector(".filter-card-list__status"),
     ).toHaveTextContent("1 value matches “kenya”");
-    search("year");
+    searchFilters("year");
     expect(error()).toBeVisible();
-    search("");
+    searchFilters("");
     expect(error()).toBeVisible();
   });
 
@@ -954,7 +951,7 @@ describe("FilterDrawer search", () => {
     const { container } = renderDrawer();
     const start = screen.getByLabelText("Start year");
     fireEvent.input(start, { target: { value: "20" } });
-    search("kenya");
+    searchFilters("kenya");
     fireEvent.click(screen.getByLabelText(/^Kenya/));
     act(() => start.focus());
     fireEvent.input(start, { target: { value: "2020" } });
@@ -963,19 +960,19 @@ describe("FilterDrawer search", () => {
     expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
     expect(screen.getByLabelText(/^Kenya/)).toBeChecked();
     expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
-    act(() => screen.getByLabelText("Search filters").focus());
+    act(() => filterSearchBox().focus());
     expect(cardTitles(container)).toEqual(["Country"]);
   });
 
   test("narrows a concept card to the matches, their ancestors and their descendants", () => {
     renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
-    search("fees");
+    searchFilters("fees");
     expect(conceptLabels()).toEqual([
       "Access to Education",
       "Education Finance",
       "School Fees",
     ]);
-    search("access");
+    searchFilters("access");
     expect(conceptLabels()).toEqual([
       "Access to Education",
       "Education Finance",
@@ -989,13 +986,13 @@ describe("FilterDrawer search", () => {
       schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
       collapsibleConceptFilters: true,
     });
-    search("fees");
+    searchFilters("fees");
     expect(conceptLabels()).toEqual([
       "Access to Education",
       "Education Finance",
       "School Fees",
     ]);
-    search("access");
+    searchFilters("access");
     expect(conceptLabels()).toEqual([
       "Access to Education",
       "Education Finance",
@@ -1008,15 +1005,15 @@ describe("FilterDrawer search", () => {
       schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
       collapsibleConceptFilters: true,
     });
-    search("access");
+    searchFilters("access");
     fireEvent.click(
       screen.getByRole("button", { name: "Child concepts of Education Finance" }),
     );
     expect(conceptLabels()).toContain("School Fees");
-    search("acces");
+    searchFilters("acces");
     expect(conceptLabels()).not.toContain("School Fees");
-    search("fees");
-    search("");
+    searchFilters("fees");
+    searchFilters("");
     expect(conceptLabels()).toEqual([
       "Access to Education",
       "Education Finance",
@@ -1031,7 +1028,7 @@ describe("FilterDrawer search", () => {
       schemes: [],
       collapsibleConceptFilters: true,
     });
-    search("fees");
+    searchFilters("fees");
     rerender({
       schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
       collapsibleConceptFilters: true,
@@ -1050,8 +1047,8 @@ describe("FilterDrawer search", () => {
       appliedConceptFilters: [[URI_LEARNING]],
     });
     fireEvent.click(screen.getByLabelText("Educational Outcomes and Learning"));
-    search("fees");
-    search("");
+    searchFilters("fees");
+    searchFilters("");
     expect(
       screen.getByLabelText("Educational Outcomes and Learning"),
     ).toBeEnabled();
@@ -1065,21 +1062,21 @@ describe("FilterDrawer search", () => {
         container.querySelectorAll(".filter-card:not([hidden]) mark"),
         (mark) => mark.textContent,
       );
-    search("outcome");
+    searchFilters("outcome");
     expect(marks()).toEqual(["Outcome", "Outcome"]);
-    search("KEN");
+    searchFilters("KEN");
     expect(marks()).toEqual(["Ken"]);
-    search("low");
+    searchFilters("low");
     expect(marks()).toEqual(["Low", "Low"]);
   });
 
   test("with nothing matching, shows all filters again on request, ticks kept", () => {
     const { container } = renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
     fireEvent.click(screen.getByLabelText(/^Low income/));
-    search("zzz");
+    searchFilters("zzz");
     expect(screen.getByText("No matching filters.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all 5 filters" }));
-    expect(screen.getByLabelText("Search filters")).toHaveValue("");
+    expect(filterSearchBox()).toHaveValue("");
     expect(cardTitles(container)).toHaveLength(5);
     expect(screen.getByLabelText(/^Low income/)).toBeChecked();
   });
@@ -1092,7 +1089,7 @@ describe("FilterDrawer search", () => {
       error: null,
     });
     const { container, rerender } = renderDrawer();
-    search("kenya");
+    searchFilters("kenya");
     expect(screen.getByText("Loading country options…")).toBeInTheDocument();
     expect(screen.queryByText("No matching filters.")).toBeNull();
     expect(
@@ -1106,7 +1103,7 @@ describe("FilterDrawer search", () => {
   test("says country options depend on the counts, or can't be searched without them", () => {
     setCounts({ countries: new Map([["KE", 12]]) });
     const { rerender } = renderDrawer();
-    search("ghana");
+    searchFilters("ghana");
     expect(
       screen.getByText("Country options depend on your current search and filters."),
     ).toBeInTheDocument();
@@ -1132,7 +1129,7 @@ describe("FilterDrawer search", () => {
       error: null,
     });
     renderDrawer({ showCountryDerivedFilters: false });
-    search("zzz");
+    searchFilters("zzz");
     expect(screen.getByText("No matching filters.")).toBeInTheDocument();
     expect(screen.queryByText(/^Country options/)).toBeNull();
   });
@@ -1141,8 +1138,8 @@ describe("FilterDrawer search", () => {
     const onApply = vi.fn();
     renderDrawer({ onApply, expandOnMountFilters: ["wbIncomeGroup"] });
     fireEvent.click(screen.getByLabelText(/^Low income/));
-    search(" zzz ");
-    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    searchFilters(" zzz ");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
     );
@@ -1157,19 +1154,17 @@ describe("FilterDrawer search", () => {
       onCancel,
       expandOnMountFilters: ["wbIncomeGroup" as const],
     };
-    const keywordSearch = () =>
-      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
     renderDrawer(props);
-    search("zzz");
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect(onApply).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledOnce();
     // Closing unmounts the drawer, so the next visit starts afresh.
     cleanup();
     renderDrawer(props);
     fireEvent.click(screen.getByLabelText(/^Low income/));
-    search("zzz");
-    fireEvent.click(keywordSearch());
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
     );
@@ -1180,13 +1175,13 @@ describe("FilterDrawer search", () => {
     fireEvent.input(screen.getByLabelText("Start year"), {
       target: { value: "20" },
     });
-    search("zzz");
-    expect(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" })).toBeDisabled();
+    searchFilters("zzz");
+    expect(keywordSearchButton("zzz")).toBeDisabled();
   });
 
   test("narrows the income group card to the matching groups", () => {
     renderDrawer();
-    search("low");
+    searchFilters("low");
     expect(screen.getByLabelText(/^Low income/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Lower middle income/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/^High income/)).toBeNull();
@@ -1194,7 +1189,7 @@ describe("FilterDrawer search", () => {
 
   test("treats a term with nothing left after folding accents as no search", () => {
     const { container } = renderDrawer();
-    search("^");
+    searchFilters("^");
     expect(cardTitles(container)).toHaveLength(5);
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
     expect(
@@ -1212,14 +1207,12 @@ describe("FilterDrawer search", () => {
 
     test("records each filter search that starts, and each click on its keyword search", () => {
       renderDrawer();
-      search("^");
-      search("j");
-      search("journal");
-      search("");
-      search("zzz");
-      fireEvent.click(
-        screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }),
-      );
+      searchFilters("^");
+      searchFilters("j");
+      searchFilters("journal");
+      searchFilters("");
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
         ["trackEvent", "Filters", "Search Started", "Search", undefined],
         ["trackEvent", "Filters", "Search Started", "Search", undefined],
@@ -1232,13 +1225,13 @@ describe("FilterDrawer search", () => {
     const { container } = renderDrawer();
     const status = container.querySelector(".filter-card-list__status")!;
     expect(status).toBeEmptyDOMElement();
-    search("outcome");
+    searchFilters("outcome");
     expect(status).toHaveTextContent("1 filter and 1 value match “outcome”");
-    search("ou");
+    searchFilters("ou");
     expect(status).toHaveTextContent("3 filters and 2 values match “ou”");
-    search("journal");
+    searchFilters("journal");
     expect(status).toHaveTextContent("1 value matches “journal”");
-    search("zzz");
+    searchFilters("zzz");
     expect(status).toHaveTextContent("No filters or values match “zzz”");
   });
 });
