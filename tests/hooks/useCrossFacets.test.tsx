@@ -8,7 +8,7 @@ import {
   AXIS_INCOME_GROUPS,
 } from "@/services/crossFacets";
 import type { EvidenceMapAxes, ReferenceCrossFacetResult } from "@/types/models";
-import { makeSearchParams } from "../fixtures";
+import { deferred, makeSearchParams } from "../fixtures";
 
 vi.mock("@/services/apiClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/services/apiClient")>();
@@ -46,14 +46,6 @@ function result(
     },
     cells: cells.map(([a0, a1, count]) => ({ axes: [a0, a1], count })),
   };
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((onResolve) => {
-    resolve = onResolve;
-  });
-  return { promise, resolve };
 }
 
 beforeEach(() => {
