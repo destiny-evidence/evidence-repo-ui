@@ -353,16 +353,40 @@ describe("keyword search from the filter search", () => {
     expect(countMatches).toHaveBeenCalledTimes(3);
     expect(onApply).not.toHaveBeenCalled();
   });
+
+  test("an edit ends a check for good, even when the edit is reversed; the next click checks afresh", async () => {
+    const onApply = vi.fn();
+    const checks = [deferred<number>(), deferred<number>(), deferred<number>()];
+    const countMatches = vi.fn();
+    for (const check of checks) countMatches.mockReturnValueOnce(check.promise);
+    renderPanel({ onApply, countMatches });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    searchFilters("zzzz");
+    searchFilters("zzz");
+    await act(async () => checks[0].resolve(5));
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(keywordSearchButton("zzz"));
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    await act(async () => checks[1].reject(new Error("search failed")));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(keywordSearchButton("zzz"));
+    await act(async () => checks[2].resolve(5));
+    expect(onApply).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("keyword search for the keyword in use", () => {
-  test("applies nothing until the axes or filters change, and clears the filter search", async () => {
+  test("applies and checks nothing until the axes or filters change, and clears the filter search", async () => {
     const onApply = vi.fn();
-    renderPanel({ onApply, params: makeSearchParams({ q: "zzz" }) });
+    const countMatches = vi.fn().mockResolvedValue(3);
+    renderPanel({ onApply, countMatches, params: makeSearchParams({ q: "zzz" }) });
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
     expect(onApply).not.toHaveBeenCalled();
+    expect(countMatches).not.toHaveBeenCalled();
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
@@ -372,6 +396,7 @@ describe("keyword search for the keyword in use", () => {
         filters: expect.objectContaining({ q: "zzz" }),
       }),
     );
+    expect(countMatches).toHaveBeenCalledTimes(1);
   });
 });
 

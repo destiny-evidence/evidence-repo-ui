@@ -310,6 +310,7 @@ describe("GeographicHeatMapPage", () => {
     fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
     expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockSearchReferences).not.toHaveBeenCalled();
     fireEvent.click(screen.getByLabelText("Secondary"));
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));

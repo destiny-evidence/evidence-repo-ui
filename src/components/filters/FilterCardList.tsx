@@ -1,8 +1,13 @@
 import type { ComponentChildren, ComponentProps } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
 import type { FilterAnalyticsSource } from "@/analytics/events";
+import {
+  CHECK_FAILED_MESSAGE,
+  CHECKING_LABEL,
+  useResultsCheck,
+} from "@/hooks/useResultsCheck";
 import { FilterCard } from "./FilterCard";
 import { ConceptSchemeFilter } from "./ConceptSchemeFilter";
 import { CountryFilter } from "./CountryFilter";
@@ -50,13 +55,11 @@ interface FilterCardListProps extends FilterCardOptions {
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
-  countSearchText?: (query: string, filters: AppliedFilters) => Promise<number>;
-}
-
-interface KeywordCheck {
-  // The search text and filters the check was for.
-  key: string;
-  status: "checking" | "empty" | "error";
+  // Null: the search would change nothing, so there is nothing to check.
+  countSearchText?: (
+    query: string,
+    filters: AppliedFilters,
+  ) => Promise<number> | null;
 }
 
 /**
@@ -87,14 +90,15 @@ export function FilterCardList({
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [keywordCheck, setKeywordCheck] = useState<KeywordCheck | null>(null);
+  const check = useResultsCheck();
   const applied = draft.buildApplied();
-  const checkKey = JSON.stringify([query.trim(), applied]);
-  // A check that finishes after an edit or unmount is dropped; the apply it
-  // allows uses the host's latest handler, so axes edited meanwhile are kept.
-  const latest = useRef({ checkKey: checkKey as string | null, onSearchText });
-  latest.current = { checkKey, onSearchText };
-  useEffect(() => () => void (latest.current.checkKey = null), []);
+  // A check answers for one search text and one set of filters. Reset before
+  // paint, so no reply to the old ones can land first.
+  useLayoutEffect(check.reset, [JSON.stringify([query.trim(), applied])]);
+  // A check applies with the host's latest handler, so axes edited meanwhile
+  // are kept.
+  const latestOnSearchText = useRef(onSearchText);
+  latestOnSearchText.current = onSearchText;
   const term = normaliseForSearch(query).trim();
   const searching = term !== "";
 
@@ -117,27 +121,11 @@ export function FilterCardList({
 
   async function searchText(filters: AppliedFilters) {
     const text = query.trim();
-    if (countSearchText) {
-      const key = checkKey;
-      setKeywordCheck({ key, status: "checking" });
-      const status = await countSearchText(text, filters).then(
-        (count) => (count === 0 ? "empty" : null),
-        () => "error" as const,
-      );
-      if (latest.current.checkKey !== key) {
-        setKeywordCheck((check) => (check?.key === key ? null : check));
-        return;
-      }
-      if (status) {
-        setKeywordCheck({ key, status });
-        return;
-      }
-      setKeywordCheck(null);
-    }
-    latest.current.onSearchText(text, filters);
+    const count = countSearchText?.(text, filters);
+    if (count && !(await check.hasResults(count))) return;
+    latestOnSearchText.current(text, filters);
     clearQuery();
   }
-  const checkStatus = keywordCheck?.key === checkKey ? keywordCheck.status : null;
 
   const cards = items.map((item) => {
     const spec = cardSpec(item, draft, countNoun, collapsibleConceptFilters);
@@ -221,7 +209,7 @@ export function FilterCardList({
             <button
               type="button"
               class="filter-actions__btn filter-actions__btn--reset"
-              disabled={applied === null || checkStatus === "checking"}
+              disabled={applied === null || check.status === "checking"}
               onClick={() => {
                 track({
                   category: "Filters",
@@ -231,18 +219,18 @@ export function FilterCardList({
                 if (applied) void searchText(applied);
               }}
             >
-              {checkStatus === "checking"
-                ? "Checking…"
+              {check.status === "checking"
+                ? CHECKING_LABEL
                 : `Search titles and abstracts for “${query.trim()}”`}
             </button>
-            {checkStatus === "empty" && (
+            {check.status === "empty" && (
               <p class="filter-card-list__check-error" role="alert">
                 No {countNoun} match “{query.trim()}” with these filters.
               </p>
             )}
-            {checkStatus === "error" && (
+            {check.status === "error" && (
               <p class="filter-card-list__check-error" role="alert">
-                Couldn’t check the search. Try again.
+                {CHECK_FAILED_MESSAGE}
               </p>
             )}
             <button

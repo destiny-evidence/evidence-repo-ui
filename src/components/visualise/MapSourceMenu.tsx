@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useKeepInViewport } from "@/hooks/useKeepInViewport";
+import {
+  CHECK_FAILED_MESSAGE,
+  CHECKING_LABEL,
+  useResultsCheck,
+} from "@/hooks/useResultsCheck";
 import { ChevronDownIcon } from "@/components/common/icons";
 import { SearchHint } from "@/components/search/SearchHint";
 import "@/components/search/ExportMenu.css";
@@ -15,8 +20,6 @@ interface MapSourceMenuProps {
   onApply: (query: string) => void;
 }
 
-type Status = "idle" | "checking" | "empty" | "error";
-
 /**
  * The search a map is drawn from, editable in place. Update map checks the new
  * query has matches before applying it.
@@ -30,14 +33,11 @@ export function MapSourceMenu({
 }: MapSourceMenuProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(query);
-  const [status, setStatus] = useState<Status>("idle");
+  const check = useResultsCheck();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  // Bumped on every close, edit and unmount, so a check still in flight knows
-  // it's stale.
-  const attempt = useRef(0);
   const panelId = useId();
   const fieldId = useId();
   const hintId = useId();
@@ -46,31 +46,20 @@ export function MapSourceMenu({
   useKeepInViewport(open, panelRef);
 
   useEffect(() => {
-    if (!open) attempt.current++;
+    if (!open) check.reset();
     const field = fieldRef.current;
     if (!open || !field) return;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }, [open]);
 
-  useEffect(
-    () => () => {
-      attempt.current++;
-    },
-    [],
-  );
-
   function edit(value: string) {
-    attempt.current++;
+    check.reset();
     setDraft(value);
-    setStatus("idle");
   }
 
   function toggle() {
-    if (!open) {
-      setDraft(query);
-      setStatus("idle");
-    }
+    if (!open) setDraft(query);
     setOpen(!open);
   }
 
@@ -81,28 +70,16 @@ export function MapSourceMenu({
   }
 
   async function submit() {
-    if (status === "checking") return;
+    if (check.status === "checking") return;
     const next = draft.trim();
     if (next === query) {
       close();
       return;
     }
-    const current = attempt.current;
-    setStatus("checking");
-    let count: number;
-    try {
-      count = await countMatches(next);
-    } catch {
-      if (current === attempt.current) setStatus("error");
-      return;
+    if (await check.hasResults(countMatches(next))) {
+      close();
+      onApply(next);
     }
-    if (current !== attempt.current) return;
-    if (count === 0) {
-      setStatus("empty");
-      return;
-    }
-    close();
-    onApply(next);
   }
 
   return (
@@ -155,14 +132,14 @@ export function MapSourceMenu({
             }}
           />
           <SearchHint id={hintId} class="map-source-menu__hint" />
-          {status === "empty" && (
+          {check.status === "empty" && (
             <p class="map-source-menu__error" role="alert">
               No {countNoun} match. Try a broader query or remove a filter.
             </p>
           )}
-          {status === "error" && (
+          {check.status === "error" && (
             <p class="map-source-menu__error" role="alert">
-              Couldn’t check the search. Try again.
+              {CHECK_FAILED_MESSAGE}
             </p>
           )}
           <div class="map-scope-menu__footer">
@@ -178,10 +155,10 @@ export function MapSourceMenu({
             <button
               type="button"
               class="export-menu__action map-scope-menu__primary"
-              disabled={status === "checking"}
+              disabled={check.status === "checking"}
               onClick={() => void submit()}
             >
-              {status === "checking" ? "Checking…" : "Update map"}
+              {check.status === "checking" ? CHECKING_LABEL : "Update map"}
             </button>
           </div>
         </div>
