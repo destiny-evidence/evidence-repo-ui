@@ -119,6 +119,8 @@
   --map-col-head-padding: var(--spacing-sm) var(--spacing-md);
   --map-row-head-padding: var(--spacing-sm) var(--spacing-md);
   --map-corner-padding: var(--spacing-md);
+  /* The sticky search band above the filter cards. */
+  --filter-search-height: 3.625rem;
 
   /* ── Legacy ── */
   --color-text: var(--color-text-primary);
