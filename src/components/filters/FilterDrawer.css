@@ -16,6 +16,8 @@
    there would let scrolled cards show above it. */
 .filter-drawer__body {
   padding: 0 0 var(--spacing-sm);
+  /* Focused rows and opened cards scroll to below the filter search. */
+  scroll-padding-top: var(--filter-search-height);
   display: flex;
   flex-direction: column;
 }

@@ -23,11 +23,6 @@
   background: var(--color-bg-surface);
 }
 
-/* A card scrolled into view stops below the band, not under it. */
-.filter-card-list__search ~ .filter-card {
-  scroll-margin-top: var(--filter-search-height);
-}
-
 .filter-card-list__search-icon {
   position: absolute;
   left: calc(var(--spacing-lg) + var(--spacing-sm));
