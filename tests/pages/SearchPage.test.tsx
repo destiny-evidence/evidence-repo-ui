@@ -913,7 +913,9 @@ describe("SearchPage", () => {
       fireEvent.input(screen.getByLabelText("Search filters"), {
         target: { value: "zzz" },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Search titles and abstracts for “zzz”" }),
+      );
 
       await waitFor(() => {
         const url = new URLSearchParams(window.location.search);

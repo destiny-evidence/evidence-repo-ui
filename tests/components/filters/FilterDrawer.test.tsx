@@ -1075,11 +1075,64 @@ describe("FilterDrawer search", () => {
     const { container } = renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
     fireEvent.click(screen.getByLabelText(/^Low income/));
     search("zzz");
-    expect(screen.getByText("No matches.")).toBeInTheDocument();
+    expect(screen.getByText("No matching filters.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Show all 5 filters" }));
     expect(screen.getByLabelText("Search filters")).toHaveValue("");
     expect(cardTitles(container)).toHaveLength(5);
     expect(screen.getByLabelText(/^Low income/)).toBeChecked();
+  });
+
+  test("waits for the country counts before reporting no match", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: true,
+      error: null,
+    });
+    const { container, rerender } = renderDrawer();
+    search("kenya");
+    expect(screen.getByText("Loading country options…")).toBeInTheDocument();
+    expect(screen.queryByText("No matching filters.")).toBeNull();
+    expect(
+      container.querySelector(".filter-card-list__status"),
+    ).toBeEmptyDOMElement();
+    setCounts({ countries: new Map([["KE", 12]]) });
+    rerender();
+    expect(screen.getByLabelText(/^Kenya/)).toBeInTheDocument();
+  });
+
+  test("says country options depend on the counts, or can't be searched without them", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { rerender } = renderDrawer();
+    search("ghana");
+    expect(
+      screen.getByText("Country options depend on your current search and filters."),
+    ).toBeInTheDocument();
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: false,
+      error: new Error("facets failed"),
+    });
+    rerender();
+    expect(
+      screen.getByText(
+        "Countries can't be searched while filter counts are unavailable.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("without a country card, neither waits for counts nor mentions countries", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: true,
+      error: null,
+    });
+    renderDrawer({ showCountryDerivedFilters: false });
+    search("zzz");
+    expect(screen.getByText("No matching filters.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Country options/)).toBeNull();
   });
 
   test("a keyword search from the filter search applies the ticks with the typed text", () => {

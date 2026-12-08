@@ -91,6 +91,10 @@ export function FilterCardList({
     const match = searching ? matchFilter(spec.title, spec.values, term) : null;
     return { key: itemKey(item), spec, match };
   });
+  const noMatch = searching && cards.every(({ match }) => match === null);
+  // Country rows come from the counts, so no match is final only once they settle.
+  const hasCountryCard = items.some(({ kind }) => kind === "country");
+  const awaitingCountries = noMatch && hasCountryCard && draft.facetCountsLoading;
 
   return (
     <>
@@ -130,7 +134,9 @@ export function FilterCardList({
       {/* Silent until a search: Visualise docks this list, so idle text would
           be announced whenever the schemes load. */}
       <p class="filter-card-list__status visually-hidden" aria-live="polite">
-        {searching && matchStatus(query, cards.map(({ match }) => match))}
+        {searching &&
+          !awaitingCountries &&
+          matchStatus(query, cards.map(({ match }) => match))}
       </p>
       {draft.schemes === null && (
         <div class="filter-card-list__notice" role="alert">
@@ -143,10 +149,20 @@ export function FilterCardList({
           Filter counts unavailable.
         </div>
       )}
-      {searching && cards.every(({ match }) => match === null) && (
+      {awaitingCountries && (
+        <div class="filter-card-list__no-match">Loading country options…</div>
+      )}
+      {noMatch && !awaitingCountries && (
         <div class="filter-card-list__no-match">
-          <p class="filter-card-list__no-match-title">No matches.</p>
+          <p class="filter-card-list__no-match-title">No matching filters.</p>
           <p>Check the spelling, try a broader word, or browse all filters.</p>
+          {hasCountryCard && (
+            <p>
+              {draft.facetError
+                ? "Countries can't be searched while filter counts are unavailable."
+                : "Country options depend on your current search and filters."}
+            </p>
+          )}
           <div class="filter-card-list__no-match-actions">
             <p>Try a keyword search instead.</p>
             <button
