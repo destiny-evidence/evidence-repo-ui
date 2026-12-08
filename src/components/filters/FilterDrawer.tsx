@@ -56,14 +56,13 @@ function FilterDrawerPanel({
     if (applied) onApply(applied);
   }
 
-  function handleSearchText(q: string) {
+  function handleSearchText(q: string, filters: AppliedFilters) {
     // Applying would change nothing but add a history entry.
     if (q === params.q && !draft.dirty) {
       onCancel();
       return;
     }
-    const applied = draft.buildApplied();
-    if (applied) onApply({ ...applied, q });
+    onApply({ ...filters, q });
   }
 
   return (

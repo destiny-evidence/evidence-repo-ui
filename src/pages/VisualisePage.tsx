@@ -458,8 +458,11 @@ function EvidenceMapView({
     };
   }
 
-  function countMatches(q: string): Promise<number> {
-    return countSearchMatches({ ...params, q }, community.defaultAnnotations);
+  function countMatches(q: string, filters?: AppliedFilters): Promise<number> {
+    return countSearchMatches(
+      { ...params, ...filters, q },
+      community.defaultAnnotations,
+    );
   }
 
   function handleQueryChange(q: string) {
@@ -675,9 +678,7 @@ function EvidenceMapView({
         params={params}
         countNoun={noun}
         onApply={handleApply}
-        countMatches={(next) =>
-          countSearchMatches(next, community.defaultAnnotations)
-        }
+        countMatches={countMatches}
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}
         hideButtonRef={hideRef}

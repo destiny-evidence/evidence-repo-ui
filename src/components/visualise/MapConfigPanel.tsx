@@ -16,7 +16,6 @@ import { track } from "@/analytics/matomo";
 import type { MapCategory } from "@/analytics/events";
 import { offeredLiteralAxes } from "@/services/evidenceMap";
 import { axisToken } from "@/services/crossFacets";
-import type { SearchParams } from "@/services/searchParams";
 import type { EvidenceMapAxes, MapAxis } from "@/types/models";
 import { MapAxisFields } from "./MapAxisFields";
 import "./MapConfigPanel.css";
@@ -44,7 +43,7 @@ interface MapConfigPanelInnerProps extends FilterDraftInputs, FilterCardOptions 
   defaultAxes: EvidenceMapAxes;
   onApply: (next: { axes: EvidenceMapAxes; filters: AppliedFilters }) => void;
   // Checks that a keyword search from the filters has results before it applies.
-  countMatches: (params: SearchParams) => Promise<number>;
+  countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
 
 function axesEqual(a: EvidenceMapAxes, b: EvidenceMapAxes): boolean {
@@ -196,7 +195,7 @@ interface MapFilterPanelProps
   mapAxes?: readonly MapAxis[];
   onApply: (filters: AppliedFilters) => void;
   // Checks that a keyword search from the filters has results before it applies.
-  countMatches: (params: SearchParams) => Promise<number>;
+  countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
 
 /** The configure panel with only the filters, for maps with fixed axes. */
@@ -259,11 +258,10 @@ function MapFilterPanelInner({
     if (filters) onApply(filters);
   }
 
-  function handleSearchText(q: string) {
+  function handleSearchText(q: string, filters: AppliedFilters) {
     // Applying would change nothing but add a history entry.
     if (q === params.q && !draft.dirty) return;
-    const filters = draft.buildApplied();
-    if (filters) onApply({ ...filters, q });
+    onApply({ ...filters, q });
   }
 
   return (
@@ -274,7 +272,7 @@ function MapFilterPanelInner({
           analyticsSource={category}
           showCountryDerivedFilters={showCountryDerivedFilters}
           onSearchText={handleSearchText}
-          countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}
+          countSearchText={countMatches}
           {...cardOptions}
         />
       </div>
@@ -335,10 +333,9 @@ function MapConfigPanelInner({
     if (filters) onApply({ axes: draftAxes, filters });
   }
 
-  function handleSearchText(q: string) {
+  function handleSearchText(q: string, filters: AppliedFilters) {
     if (q === params.q && !pending) return;
-    const filters = draft.buildApplied();
-    if (filters) onApply({ axes: draftAxes, filters: { ...filters, q } });
+    onApply({ axes: draftAxes, filters: { ...filters, q } });
   }
 
   return (
@@ -366,7 +363,7 @@ function MapConfigPanelInner({
             analyticsSource="EvidenceMap"
             showCountryDerivedFilters={showCountryDerivedFilters}
             onSearchText={handleSearchText}
-            countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}
+            countSearchText={countMatches}
             {...cardOptions}
           />
         </section>

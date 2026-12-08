@@ -48,7 +48,7 @@ interface FilterCardListProps extends FilterCardOptions {
   draft: FilterDraft;
   analyticsSource: FilterAnalyticsSource;
   // Offered when no filter matches: a keyword search for what was typed.
-  onSearchText: (query: string) => void;
+  onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
   countSearchText?: (query: string, filters: AppliedFilters) => Promise<number>;
 }
@@ -134,7 +134,7 @@ export function FilterCardList({
       }
       setKeywordCheck(null);
     }
-    latest.current.onSearchText(text);
+    latest.current.onSearchText(text, filters);
     clearQuery();
   }
   const checkStatus = keywordCheck?.key === checkKey ? keywordCheck.status : null;

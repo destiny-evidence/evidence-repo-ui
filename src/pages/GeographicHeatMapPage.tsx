@@ -26,7 +26,10 @@ import { track } from "@/analytics/matomo";
 import { activeFilters, withoutDefaults } from "@/analytics/searchEvents";
 import { countryName } from "@/utils/country";
 import { formatTotal } from "@/utils/searchTotal";
-import { EMPTY_APPLIED_FILTERS } from "@/components/filters/useFilterDraft";
+import {
+  EMPTY_APPLIED_FILTERS,
+  type AppliedFilters,
+} from "@/components/filters/useFilterDraft";
 import { Tooltip } from "@/components/common/Tooltip";
 import { GeographicHeatMap } from "@/components/visualise/GeographicHeatMap";
 import { MapFilterPanel, MapConfigRail } from "@/components/visualise/MapConfigPanel";
@@ -103,6 +106,13 @@ function GeographicHeatMapView({ community }: { community: Community }) {
     navigate(buildHeatMapUrl(community.slug, { ...next, page: 1 }));
   }
 
+  function countMatches(q: string, filters?: AppliedFilters): Promise<number> {
+    return countSearchMatches(
+      { ...params, ...filters, q },
+      community.defaultAnnotations,
+    );
+  }
+
   function handleQueryChange(q: string) {
     track({
       category: "GeographicHeatMap",
@@ -155,9 +165,7 @@ function GeographicHeatMapView({ community }: { community: Community }) {
               query={params.q}
               placeholder={community.copy.searchPlaceholder}
               countNoun={noun}
-              countMatches={(q) =>
-                countSearchMatches({ ...params, q }, community.defaultAnnotations)
-              }
+              countMatches={countMatches}
               onApply={handleQueryChange}
             />
             <MapFiltersMenu
@@ -247,9 +255,7 @@ function GeographicHeatMapView({ community }: { community: Community }) {
         params={params}
         countNoun={noun}
         onApply={(filters) => apply({ ...params, ...filters })}
-        countMatches={(next) =>
-          countSearchMatches(next, community.defaultAnnotations)
-        }
+        countMatches={countMatches}
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}
         hideButtonRef={hideRef}

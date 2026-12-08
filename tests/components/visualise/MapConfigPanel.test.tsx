@@ -300,7 +300,7 @@ describe("keyword search from the filter search", () => {
     searchText("zzz");
     fireEvent.click(keywordSearch());
     expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
-    expect(countMatches).toHaveBeenCalledWith(expect.objectContaining({ q: "zzz" }));
+    expect(countMatches).toHaveBeenCalledWith("zzz", expect.anything());
     fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
     check.resolve(4);
     await waitFor(() =>
