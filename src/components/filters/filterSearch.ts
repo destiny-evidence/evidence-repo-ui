@@ -47,9 +47,15 @@ export function matchRange(text: string, term: string): [number, number] | null 
   return [starts[at], end];
 }
 
-// Diacritic-insensitive: typing "cote" matches "Côte d'Ivoire".
+// Ignores case and accents, and reads ’ as ' and – as -, so typing
+// "cote d'ivoire" matches "Côte d’Ivoire".
 export function foldText(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/\u2019/g, "'")
+    .replace(/\u2013/g, "-")
+    .toLowerCase();
 }
 
 /**

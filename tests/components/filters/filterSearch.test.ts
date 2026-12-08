@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { matchFilter, matchRange } from "@/components/filters/filterSearch";
+import {
+  foldText,
+  matchFilter,
+  matchRange,
+} from "@/components/filters/filterSearch";
 import {
   DEEP_OUTCOME_SCHEME_FIXTURE,
   DOCUMENT_TYPE_SCHEME,
@@ -53,6 +57,19 @@ describe("matchFilter", () => {
     ];
     expect(matchFilter("Country", values, "cote")?.shown).toEqual(
       new Set(["CI"]),
+    );
+  });
+
+  it("finds a curly apostrophe or an en dash from the typed ' or -", () => {
+    const values = [
+      { uri: "CI", label: "Côte d’Ivoire" },
+      { uri: "teens", label: "15–20 years" },
+    ];
+    expect(matchFilter("Country", values, foldText("d'ivoire"))?.shown).toEqual(
+      new Set(["CI"]),
+    );
+    expect(matchFilter("Age", values, foldText("15-20"))?.shown).toEqual(
+      new Set(["teens"]),
     );
   });
 
