@@ -871,10 +871,12 @@ describe("FilterDrawer search", () => {
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("a new query resets the cards the user opened or closed", () => {
+  test("only a new search term resets the cards the user opened or closed", () => {
     renderDrawer();
     search("journal");
     fireEvent.click(documentTypeCard());
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    search("JOURNAL ");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
     search("journa");
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
@@ -1141,6 +1143,33 @@ describe("FilterDrawer search", () => {
     fireEvent.click(screen.getByLabelText(/^Low income/));
     search(" zzz ");
     fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
+    );
+  });
+
+  test("a keyword search for the keyword in use closes the drawer, or applies what is pending", () => {
+    const onApply = vi.fn();
+    const onCancel = vi.fn();
+    const props = {
+      params: makeSearchParams({ q: "zzz" }),
+      onApply,
+      onCancel,
+      expandOnMountFilters: ["wbIncomeGroup" as const],
+    };
+    const keywordSearch = () =>
+      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
+    renderDrawer(props);
+    search("zzz");
+    fireEvent.click(keywordSearch());
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledOnce();
+    // Closing unmounts the drawer, so the next visit starts afresh.
+    cleanup();
+    renderDrawer(props);
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    search("zzz");
+    fireEvent.click(keywordSearch());
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
     );

@@ -291,6 +291,27 @@ describe("keyword search from the filter search", () => {
   });
 });
 
+describe("keyword search for the keyword in use", () => {
+  test("applies nothing until the axes or filters change, and clears the filter search", () => {
+    const onApply = vi.fn();
+    renderPanel({ onApply, params: makeSearchParams({ q: "zzz" }) });
+    const box = () => screen.getByLabelText("Search filters");
+    const keywordSearch = () =>
+      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
+    fireEvent.input(box(), { target: { value: "zzz" } });
+    fireEvent.click(keywordSearch());
+    expect(onApply).not.toHaveBeenCalled();
+    expect(box()).toHaveValue("");
+    fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
+    fireEvent.input(box(), { target: { value: "zzz" } });
+    fireEvent.click(keywordSearch());
+    expect(onApply).toHaveBeenCalledWith({
+      axes: { row: AXES.column, column: AXES.row },
+      filters: expect.objectContaining({ q: "zzz" }),
+    });
+  });
+});
+
 describe("collapsible concept filters", () => {
   test("flag on collapses deep children behind a toggle in the scheme card", () => {
     renderPanel({

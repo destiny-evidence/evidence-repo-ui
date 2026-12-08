@@ -292,6 +292,23 @@ describe("GeographicHeatMapPage", () => {
     );
   });
 
+  test("a keyword search for the keyword in use redraws only once a filter changes", () => {
+    renderAt("?q=zzz");
+    const box = () => screen.getByLabelText("Search filters");
+    const keywordSearch = () =>
+      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" });
+    fireEvent.input(box(), { target: { value: "zzz" } });
+    fireEvent.click(keywordSearch());
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(box()).toHaveValue("");
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.input(box(), { target: { value: "zzz" } });
+    fireEvent.click(keywordSearch());
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+    );
+  });
+
   test("applying the panel's filters puts them in the heat map URL", () => {
     renderAt("?q=heat&concept=level%3Asecondary");
     fireEvent.click(screen.getByLabelText("Secondary"));

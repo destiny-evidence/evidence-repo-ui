@@ -70,22 +70,22 @@ export function FilterCardList({
   });
   const openOnMount = new Set<string>(expandOnMountFilters);
   const [query, setQuery] = useState("");
-  // Cards the user opened or closed since the query last changed.
+  // Cards the user opened or closed since the search term last changed.
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const term = foldText(query).trim();
+  const searching = term !== "";
 
   const changeQuery = (next: string) => {
     setQuery(next);
-    setToggled(new Map());
+    if (foldText(next).trim() !== term) setToggled(new Map());
   };
   const clearQuery = () => {
     changeQuery("");
     inputRef.current?.focus();
   };
 
-  const term = foldText(query).trim();
-  const searching = term !== "";
   const cards = items.map((item) => {
     const spec = cardSpec(item, draft, countNoun, collapsibleConceptFilters);
     const match = searching ? matchFilter(spec.title, spec.values, term) : null;
@@ -169,7 +169,10 @@ export function FilterCardList({
               type="button"
               class="filter-actions__btn filter-actions__btn--reset"
               disabled={!draft.yearValidation.ok}
-              onClick={() => onSearchText(query.trim())}
+              onClick={() => {
+                onSearchText(query.trim());
+                clearQuery();
+              }}
             >
               Search titles and abstracts for “{query.trim()}”
             </button>

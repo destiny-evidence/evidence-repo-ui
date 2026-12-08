@@ -254,6 +254,8 @@ function MapFilterPanelInner({
   }
 
   function handleSearchText(q: string) {
+    // Applying would change nothing but add a history entry.
+    if (q === params.q && !draft.dirty) return;
     const filters = draft.buildApplied();
     if (filters) onApply({ ...filters, q });
   }
@@ -308,8 +310,8 @@ function MapConfigPanelInner({
     mapAxes: [draftAxes.row, draftAxes.column],
   });
 
-  const axesDirty = !axesEqual(draftAxes, appliedAxes);
-  const canApply = (axesDirty || draft.dirty) && draft.yearValidation.ok;
+  const pending = !axesEqual(draftAxes, appliedAxes) || draft.dirty;
+  const canApply = pending && draft.yearValidation.ok;
 
   function handleReset() {
     // Named apart from the over-filtered banner's one-click reset: this one only
@@ -325,6 +327,7 @@ function MapConfigPanelInner({
   }
 
   function handleSearchText(q: string) {
+    if (q === params.q && !pending) return;
     const filters = draft.buildApplied();
     if (filters) onApply({ axes: draftAxes, filters: { ...filters, q } });
   }
