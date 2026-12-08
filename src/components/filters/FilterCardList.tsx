@@ -32,6 +32,7 @@ import {
   schemeDisplayLabel,
   type Concept,
 } from "@/services/vocabulary/vocabularyService";
+import { findQueryIssue, spokenIssue, type QueryIssue } from "@/services/queryIssues";
 import type { PinnedFilter } from "@/types/models";
 import { WB_INCOME_GROUPS } from "@/utils/wbIncomeGroup";
 import type { AppliedFilters, FilterDraft } from "./useFilterDraft";
@@ -91,10 +92,14 @@ export function FilterCardList({
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const check = useResultsCheck();
+  const [issue, setIssue] = useState<QueryIssue | null>(null);
   const applied = draft.buildApplied();
   // A check answers for one search text and one set of filters. Reset before
   // paint, so no reply to the old ones can land first.
-  useLayoutEffect(check.reset, [JSON.stringify([query.trim(), applied])]);
+  useLayoutEffect(() => {
+    check.reset();
+    setIssue(null);
+  }, [JSON.stringify([query.trim(), applied])]);
   // A check applies with the host's latest handler, so axes edited meanwhile
   // are kept.
   const latestOnSearchText = useRef(onSearchText);
@@ -121,6 +126,13 @@ export function FilterCardList({
 
   async function searchText(filters: AppliedFilters) {
     const text = query.trim();
+    // Only before a count: Search hands the text to its search bar, which
+    // explains a rejection itself.
+    const textIssue = countSearchText ? findQueryIssue(text) : null;
+    if (textIssue) {
+      setIssue(textIssue);
+      return;
+    }
     const count = countSearchText?.(text, filters);
     if (count && !(await check.hasResults(count))) return;
     latestOnSearchText.current(text, filters);
@@ -226,6 +238,11 @@ export function FilterCardList({
             {check.status === "empty" && (
               <p class="filter-card-list__check-error" role="alert">
                 No {countNoun} match “{query.trim()}” with these filters.
+              </p>
+            )}
+            {issue && (
+              <p class="filter-card-list__check-error" role="alert">
+                {spokenIssue(issue)}
               </p>
             )}
             {check.status === "error" && (

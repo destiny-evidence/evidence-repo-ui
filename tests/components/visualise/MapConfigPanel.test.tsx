@@ -329,6 +329,19 @@ describe("keyword search from the filter search", () => {
     expect(filterSearchBox()).toHaveValue("zzz");
   });
 
+  test("explains text the search can't read instead of counting it, until the text changes", () => {
+    const countMatches = vi.fn();
+    renderPanel({ countMatches });
+    searchFilters("HIV/AIDS");
+    fireEvent.click(keywordSearchButton("HIV/AIDS"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Slashes can’t be searched. Put \"HIV/AIDS\" in quotes to search it as one phrase.",
+    );
+    expect(countMatches).not.toHaveBeenCalled();
+    searchFilters("HIV/AID");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   test("drops a check that finishes after the search text or filters change, or after unmount", async () => {
     const onApply = vi.fn();
     const checks = [deferred<number>(), deferred<number>(), deferred<number>()];

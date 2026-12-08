@@ -923,6 +923,26 @@ describe("SearchPage", () => {
       expect(screen.queryByRole("button", { name: "Show results" })).toBeNull();
     });
 
+    test("a keyword the search can't read goes to the search bar, which explains the rejection", async () => {
+      mockSearch.mockImplementation((q) =>
+        q === "HIV/AIDS"
+          ? Promise.reject(new ApiError(400, "Bad Query String"))
+          : Promise.resolve(makeResult(7, ["r1"])),
+      );
+      renderSearchPage();
+      await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole("button", { name: /Refine/ }));
+      searchFilters("HIV/AIDS");
+      fireEvent.click(await waitFor(() => keywordSearchButton("HIV/AIDS")));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        'Slashes can’t be searched. Put "HIV/AIDS" in quotes to search it as one phrase.',
+      );
+      expect(screen.getByRole("searchbox")).toHaveValue("HIV/AIDS");
+      expect(screen.queryByRole("button", { name: "Show results" })).toBeNull();
+    });
+
     test("clicking Refine commits the search bar draft Q to the URL before opening", async () => {
       mockBoth({ results: makeResult(120, ["r1"]) });
       renderSearchPage();
