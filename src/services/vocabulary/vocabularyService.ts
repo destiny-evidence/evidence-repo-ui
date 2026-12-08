@@ -289,7 +289,9 @@ export function buildVocabularyData(doc: VocabularyJsonLd): VocabularyData {
     if (!label) return null;
     visited.add(uri);
 
-    const concept: Concept = { uri, label, altLabels: altLabels.get(uri) };
+    const concept: Concept = { uri, label };
+    const alternates = altLabels.get(uri);
+    if (alternates) concept.altLabels = alternates;
     const definition = definitions.get(uri);
     if (definition) concept.definition = definition;
 
