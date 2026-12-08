@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/preact";
 import { vi, test, expect, beforeEach } from "vitest";
 import type { SearchResult } from "@/types/models";
-import { makeReference, makeVocabResult } from "./fixtures";
+import { deferred, makeReference, makeVocabResult } from "./fixtures";
 
 // Feature gate forced on: these tests cover the summary's lifecycle across
 // navigation, not the enablement rules (summariser config + writer role).
@@ -48,14 +48,6 @@ function makeResult(count: number, ids: string[]): SearchResult {
     page: { count: ids.length, number: 1 },
     references: ids.map((id) => makeReference({ id })),
   };
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((res) => {
-    resolve = res;
-  });
-  return { promise, resolve };
 }
 
 beforeEach(() => {
