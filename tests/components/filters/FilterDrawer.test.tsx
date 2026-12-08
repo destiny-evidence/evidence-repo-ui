@@ -964,6 +964,18 @@ describe("FilterDrawer search", () => {
     expect(cardTitles(container)).toEqual(["Country"]);
   });
 
+  test("forgets a card's focus once the search box takes it, though the focused row was removed", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer({ appliedCountryCodes: ["DE"] });
+    const germany = screen.getByLabelText(/^Germany/);
+    act(() => germany.focus());
+    fireEvent.click(germany);
+    expect(screen.queryByLabelText(/^Germany/)).toBeNull();
+    act(() => filterSearchBox().focus());
+    searchFilters("zzz");
+    expect(cardTitles(container)).toEqual([]);
+  });
+
   test("narrows a concept card to the matches, their ancestors and their descendants", () => {
     renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
     searchFilters("fees");

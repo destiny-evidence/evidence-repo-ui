@@ -163,6 +163,9 @@ export function FilterCardList({
           aria-label="Search filters"
           placeholder="Search filters"
           value={query}
+          // Firefox and Safari send no focusout when a focused row is removed,
+          // which would leave its card recorded as focused.
+          onFocus={() => setFocusedKey(null)}
           onInput={(e) => changeQuery(e.currentTarget.value)}
           onKeyDown={(e) => {
             // Escape clears the search before it closes the drawer.
