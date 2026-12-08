@@ -1,6 +1,8 @@
 import type { ComponentChildren, ComponentProps } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
+import { track } from "@/analytics/matomo";
+import type { FilterAnalyticsSource } from "@/analytics/events";
 import { FilterCard } from "./FilterCard";
 import { ConceptSchemeFilter } from "./ConceptSchemeFilter";
 import { CountryFilter } from "./CountryFilter";
@@ -44,6 +46,7 @@ export interface FilterCardOptions extends FacetCardOptions {
 
 interface FilterCardListProps extends FilterCardOptions {
   draft: FilterDraft;
+  analyticsSource: FilterAnalyticsSource;
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string) => void;
   // Where given, a keyword search applies only once this finds it has results.
@@ -65,6 +68,7 @@ interface KeywordCheck {
  */
 export function FilterCardList({
   draft,
+  analyticsSource,
   countNoun = "results",
   showCountryDerivedFilters,
   pinnedFilters,
@@ -95,8 +99,16 @@ export function FilterCardList({
   const searching = term !== "";
 
   const changeQuery = (next: string) => {
+    const nextTerm = foldText(next).trim();
+    if (!searching && nextTerm !== "") {
+      track({
+        category: "Filters",
+        action: "Search Started",
+        name: analyticsSource,
+      });
+    }
     setQuery(next);
-    if (foldText(next).trim() !== term) setToggled(new Map());
+    if (nextTerm !== term) setToggled(new Map());
   };
   const clearQuery = () => {
     changeQuery("");
@@ -211,6 +223,11 @@ export function FilterCardList({
               class="filter-actions__btn filter-actions__btn--reset"
               disabled={applied === null || checkStatus === "checking"}
               onClick={() => {
+                track({
+                  category: "Filters",
+                  action: "Keyword Search Clicked",
+                  name: analyticsSource,
+                });
                 if (applied) void searchText(applied);
               }}
             >

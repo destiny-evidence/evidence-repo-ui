@@ -102,6 +102,7 @@ function FilterDrawerPanel({
     >
       <FilterCardList
         draft={draft}
+        analyticsSource="Search"
         onSearchText={handleSearchText}
         {...cardOptions}
       />

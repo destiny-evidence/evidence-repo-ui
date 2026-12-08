@@ -1471,6 +1471,19 @@ describe("VisualisePage analytics", () => {
     window._paq = undefined;
   });
 
+  test("names the evidence map as the filter search's analytics source", () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 0, is_lower_bound: false } });
+    render(<VisualisePage />);
+    fireEvent.input(screen.getByLabelText("Search filters"), {
+      target: { value: "zzz" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
+      ["trackEvent", "Filters", "Search Started", "EvidenceMap", undefined],
+      ["trackEvent", "Filters", "Keyword Search Clicked", "EvidenceMap", undefined],
+    ]);
+  });
+
   function mapEvents(action?: string) {
     return (window._paq ?? []).filter(
       (e) =>

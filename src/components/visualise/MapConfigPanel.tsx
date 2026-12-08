@@ -271,6 +271,7 @@ function MapFilterPanelInner({
       <div class="map-config-panel__body">
         <FilterCardList
           draft={draft}
+          analyticsSource={category}
           showCountryDerivedFilters={showCountryDerivedFilters}
           onSearchText={handleSearchText}
           countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}
@@ -362,6 +363,7 @@ function MapConfigPanelInner({
           </h3>
           <FilterCardList
             draft={draft}
+            analyticsSource="EvidenceMap"
             showCountryDerivedFilters={showCountryDerivedFilters}
             onSearchText={handleSearchText}
             countSearchText={(q, filters) => countMatches({ ...params, ...filters, q })}

@@ -297,6 +297,9 @@ describe("GeographicHeatMapPage", () => {
       "zzz",
       expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
+    expect(window._paq).toContainEqual(
+      ["trackEvent", "Filters", "Keyword Search Clicked", "GeographicHeatMap", undefined],
+    );
   });
 
   test("a keyword search for the keyword in use redraws only once a filter changes", async () => {

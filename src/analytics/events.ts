@@ -5,6 +5,8 @@ export type AnalyticsEventPayload = { name?: string; value?: number };
 // both are generic slots — so each variant notes what they hold.
 // Actions the evidence map and geographic heat map report alike.
 export type MapCategory = "EvidenceMap" | "GeographicHeatMap";
+// Where a filter list event came from, named as that place's own event category.
+export type FilterAnalyticsSource = "Search" | MapCategory;
 
 export type AnalyticsEvent =
   // name: sort key (relevance | newest | oldest)
@@ -22,6 +24,14 @@ export type AnalyticsEvent =
   // name: category (concept-scheme uri | country | year-range); one per active category
   | { category: "Filters"; action: "Category Applied"; name: string }
   | { category: "Filters"; action: "Reset All" }
+  // name: source — the filter search went from empty to a search term
+  | { category: "Filters"; action: "Search Started"; name: FilterAnalyticsSource }
+  // name: source — the keyword search offered on no match, applied or not
+  | {
+      category: "Filters";
+      action: "Keyword Search Clicked";
+      name: FilterAnalyticsSource;
+    }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
   // looked at, not what gets chosen.
   | { category: "EvidenceMap"; action: "Map Viewed"; name: string }

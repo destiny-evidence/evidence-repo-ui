@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent, cleanup } from "@testing-library/preact";
 
 // Module-level mock so FilterDrawer's internal facet-count fetch is inert
@@ -1200,6 +1200,32 @@ describe("FilterDrawer search", () => {
     expect(
       container.querySelector(".filter-card-list__status"),
     ).toBeEmptyDOMElement();
+  });
+
+  describe("analytics", () => {
+    beforeEach(() => {
+      window._paq = [];
+    });
+    afterEach(() => {
+      window._paq = undefined;
+    });
+
+    test("records each filter search that starts, and each click on its keyword search", () => {
+      renderDrawer();
+      search("^");
+      search("j");
+      search("journal");
+      search("");
+      search("zzz");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }),
+      );
+      expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
+        ["trackEvent", "Filters", "Search Started", "Search", undefined],
+        ["trackEvent", "Filters", "Search Started", "Search", undefined],
+        ["trackEvent", "Filters", "Keyword Search Clicked", "Search", undefined],
+      ]);
+    });
   });
 
   test("announces how many filters and values match, and nothing before a search", () => {
