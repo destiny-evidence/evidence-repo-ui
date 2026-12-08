@@ -1187,7 +1187,7 @@ describe("FilterDrawer search", () => {
     expect(screen.queryByLabelText(/^High income/)).toBeNull();
   });
 
-  test("treats a term with nothing left after folding accents as no search", () => {
+  test("treats a term that is only accents as no search", () => {
     const { container } = renderDrawer();
     searchFilters("^");
     expect(cardTitles(container)).toHaveLength(5);

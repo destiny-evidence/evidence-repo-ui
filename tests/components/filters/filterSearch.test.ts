@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  foldText,
   matchFilter,
   matchRange,
+  normaliseForSearch,
 } from "@/components/filters/filterSearch";
 import {
   DEEP_OUTCOME_SCHEME_FIXTURE,
@@ -65,12 +65,12 @@ describe("matchFilter", () => {
       { uri: "CI", label: "Côte d’Ivoire" },
       { uri: "teens", label: "15–20 years" },
     ];
-    expect(matchFilter("Country", values, foldText("d'ivoire"))?.shown).toEqual(
-      new Set(["CI"]),
-    );
-    expect(matchFilter("Age", values, foldText("15-20"))?.shown).toEqual(
-      new Set(["teens"]),
-    );
+    expect(
+      matchFilter("Country", values, normaliseForSearch("d'ivoire"))?.shown,
+    ).toEqual(new Set(["CI"]));
+    expect(
+      matchFilter("Age", values, normaliseForSearch("15-20"))?.shown,
+    ).toEqual(new Set(["teens"]));
   });
 
   it("shows a nested match with its ancestors opened", () => {

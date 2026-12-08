@@ -11,9 +11,9 @@ import { YearRangeFilter } from "./YearRangeFilter";
 import { summary } from "./conceptSchemeFilterState";
 import { countryRows, summary as countrySummary } from "./countryFilterState";
 import {
-  foldText,
   matchFilter,
   narrow,
+  normaliseForSearch,
   type FilterMatch,
 } from "./filterSearch";
 import { summary as yearSummary } from "./yearRangeFilterState";
@@ -95,11 +95,11 @@ export function FilterCardList({
   const latest = useRef({ checkKey: checkKey as string | null, onSearchText });
   latest.current = { checkKey, onSearchText };
   useEffect(() => () => void (latest.current.checkKey = null), []);
-  const term = foldText(query).trim();
+  const term = normaliseForSearch(query).trim();
   const searching = term !== "";
 
   const changeQuery = (next: string) => {
-    const nextTerm = foldText(next).trim();
+    const nextTerm = normaliseForSearch(next).trim();
     if (!searching && nextTerm !== "") {
       track({
         category: "Filters",

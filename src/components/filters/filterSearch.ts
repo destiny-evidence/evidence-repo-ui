@@ -22,25 +22,25 @@ export function narrow<T>(
 }
 
 /**
- * Where the folded `term` first occurs in `text`, as offsets into `text` that
+ * Where the normalised `term` first occurs in `text`, as offsets into `text` that
  * take whole characters and the accents after them; null when it does not.
  */
 export function matchRange(text: string, term: string): [number, number] | null {
-  let folded = "";
-  // Where each folded unit's character starts and ends in `text`.
+  let normalised = "";
+  // Where each normalised unit's character starts and ends in `text`.
   const starts: number[] = [];
   const ends: number[] = [];
   let offset = 0;
   for (const char of text) {
-    const piece = foldText(char);
-    folded += piece;
+    const piece = normaliseForSearch(char);
+    normalised += piece;
     for (let i = 0; i < piece.length; i++) {
       starts.push(offset);
       ends.push(offset + char.length);
     }
     offset += char.length;
   }
-  const at = folded.indexOf(term);
+  const at = normalised.indexOf(term);
   if (at < 0) return null;
   let end = ends[at + term.length - 1];
   while (end < text.length && /\p{M}/u.test(text[end])) end++;
@@ -49,7 +49,7 @@ export function matchRange(text: string, term: string): [number, number] | null 
 
 // Ignores case and accents, and reads ’ as ' and – as -, so typing
 // "cote d'ivoire" matches "Côte d’Ivoire".
-export function foldText(text: string): string {
+export function normaliseForSearch(text: string): string {
   return text
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -59,7 +59,7 @@ export function foldText(text: string): string {
 }
 
 /**
- * Match one filter card against a search term, already folded and trimmed.
+ * Match one filter card against a search term, already normalised and trimmed.
  * Value matches decide what the card shows; a title-only match shows every
  * value. Null: no match.
  */
@@ -68,7 +68,7 @@ export function matchFilter(
   values: readonly Concept[],
   term: string,
 ): FilterMatch | null {
-  const contains = (text: string) => foldText(text).includes(term);
+  const contains = (text: string) => normaliseForSearch(text).includes(term);
   const shown = new Set<string>();
   const expanded = new Set<string>();
   let hits = 0;
