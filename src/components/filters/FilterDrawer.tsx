@@ -56,6 +56,11 @@ function FilterDrawerPanel({
     if (applied) onApply(applied);
   }
 
+  function handleSearchText(q: string) {
+    const applied = draft.buildApplied();
+    if (applied) onApply({ ...applied, q });
+  }
+
   return (
     <Drawer
       open
@@ -90,7 +95,11 @@ function FilterDrawerPanel({
       }
       onClose={onCancel}
     >
-      <FilterCardList draft={draft} {...cardOptions} />
+      <FilterCardList
+        draft={draft}
+        onSearchText={handleSearchText}
+        {...cardOptions}
+      />
     </Drawer>
   );
 }

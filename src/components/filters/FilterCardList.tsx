@@ -44,6 +44,8 @@ export interface FilterCardOptions extends FacetCardOptions {
 
 interface FilterCardListProps extends FilterCardOptions {
   draft: FilterDraft;
+  // Offered when no filter matches: a keyword search for what was typed.
+  onSearchText: (query: string) => void;
 }
 
 /**
@@ -60,6 +62,7 @@ export function FilterCardList({
   pinnedFilters,
   expandOnMountFilters = [],
   collapsibleConceptFilters = false,
+  onSearchText,
 }: FilterCardListProps) {
   const items = orderFilterItems(draft.schemes ?? [], {
     pinned: pinnedFilters,
@@ -75,6 +78,10 @@ export function FilterCardList({
   const changeQuery = (next: string) => {
     setQuery(next);
     setToggled(new Map());
+  };
+  const clearQuery = () => {
+    changeQuery("");
+    inputRef.current?.focus();
   };
 
   const term = foldText(query).trim();
@@ -114,10 +121,7 @@ export function FilterCardList({
             class="filter-card-list__search-clear"
             aria-label="Clear search"
             title="Clear search"
-            onClick={() => {
-              changeQuery("");
-              inputRef.current?.focus();
-            }}
+            onClick={clearQuery}
           >
             ✕
           </button>
@@ -137,6 +141,30 @@ export function FilterCardList({
       {draft.facetError && (
         <div class="filter-card-list__notice" role="status">
           Filter counts unavailable.
+        </div>
+      )}
+      {searching && cards.every(({ match }) => match === null) && (
+        <div class="filter-card-list__no-match">
+          <p class="filter-card-list__no-match-title">No matches.</p>
+          <p>Check the spelling, try a broader word, or browse all filters.</p>
+          <div class="filter-card-list__no-match-actions">
+            <p>Try a keyword search instead.</p>
+            <button
+              type="button"
+              class="filter-actions__btn filter-actions__btn--reset"
+              disabled={!draft.yearValidation.ok}
+              onClick={() => onSearchText(query.trim())}
+            >
+              Search titles and abstracts for “{query.trim()}”
+            </button>
+            <button
+              type="button"
+              class="filter-card-list__show-all"
+              onClick={clearQuery}
+            >
+              Show all {items.length} filters
+            </button>
+          </div>
         </div>
       )}
       {/* Hidden, not unmounted: an option list remembers which rows were ticked

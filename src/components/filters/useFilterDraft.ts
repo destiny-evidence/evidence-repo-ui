@@ -34,6 +34,8 @@ export interface AppliedFilters {
   wbIncomeGroupIds: readonly string[];
   startYear: number | undefined;
   endYear: number | undefined;
+  // A new keyword, from the filter search's fallback.
+  q?: string;
 }
 
 export const EMPTY_APPLIED_FILTERS: AppliedFilters = {

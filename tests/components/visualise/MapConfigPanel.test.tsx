@@ -275,6 +275,22 @@ describe("MapConfigPanel", () => {
   });
 });
 
+describe("keyword search from the filter search", () => {
+  test("applies the axes and filters with the typed text", () => {
+    const onApply = vi.fn();
+    renderPanel({ onApply });
+    fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
+    fireEvent.input(screen.getByLabelText("Search filters"), {
+      target: { value: "zzz" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    expect(onApply).toHaveBeenCalledWith({
+      axes: { row: AXES.column, column: AXES.row },
+      filters: expect.objectContaining({ q: "zzz" }),
+    });
+  });
+});
+
 describe("collapsible concept filters", () => {
   test("flag on collapses deep children behind a toggle in the scheme card", () => {
     renderPanel({

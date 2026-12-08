@@ -1889,6 +1889,18 @@ describe("VisualisePage on small screens", () => {
     expect(screen.getByRole("heading", { name: "Filters" })).toHaveFocus();
   });
 
+  test("a keyword search from the filter search redraws the map with the panel's ticks", () => {
+    render(<VisualisePage />);
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.input(screen.getByLabelText("Search filters"), {
+      target: { value: "zzz" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    const url = mockNavigate.mock.calls.at(-1)?.[0];
+    expect(url).toContain("q=zzz");
+    expect(url).toContain("secondary");
+  });
+
   test("keeps an unapplied draft across Hide and reopen", () => {
     render(<VisualisePage />);
     fireEvent.click(screen.getByLabelText("Secondary"));

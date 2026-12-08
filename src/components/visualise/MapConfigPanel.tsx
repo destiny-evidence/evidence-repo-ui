@@ -253,12 +253,18 @@ function MapFilterPanelInner({
     if (filters) onApply(filters);
   }
 
+  function handleSearchText(q: string) {
+    const filters = draft.buildApplied();
+    if (filters) onApply({ ...filters, q });
+  }
+
   return (
     <>
       <div class="map-config-panel__body">
         <FilterCardList
           draft={draft}
           showCountryDerivedFilters={showCountryDerivedFilters}
+          onSearchText={handleSearchText}
           {...cardOptions}
         />
       </div>
@@ -318,6 +324,11 @@ function MapConfigPanelInner({
     if (filters) onApply({ axes: draftAxes, filters });
   }
 
+  function handleSearchText(q: string) {
+    const filters = draft.buildApplied();
+    if (filters) onApply({ axes: draftAxes, filters: { ...filters, q } });
+  }
+
   return (
     <>
       <div class="map-config-panel__body">
@@ -341,6 +352,7 @@ function MapConfigPanelInner({
           <FilterCardList
             draft={draft}
             showCountryDerivedFilters={showCountryDerivedFilters}
+            onSearchText={handleSearchText}
             {...cardOptions}
           />
         </section>

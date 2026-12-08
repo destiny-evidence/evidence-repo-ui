@@ -902,6 +902,27 @@ describe("SearchPage", () => {
       mockVocab.mockReturnValue(vocabWith([OUTCOME_SCHEME_FIXTURE]));
     });
 
+    test("a keyword search from the filter search applies the drawer's ticks with it", async () => {
+      history.replaceState(null, "", `/esea?concept=${encodeURIComponent(URI_LEARNING)}`);
+      mockBoth({ results: makeResult(7, ["r1"]) });
+      renderSearchPage();
+      await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole("button", { name: /Refine/ }));
+      fireEvent.click(screen.getByLabelText("Returns to Education"));
+      fireEvent.input(screen.getByLabelText("Search filters"), {
+        target: { value: "zzz" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+
+      await waitFor(() => {
+        const url = new URLSearchParams(window.location.search);
+        expect(url.get("q")).toBe("zzz");
+        expect(url.getAll("concept")[0]).toContain(URI_RETURNS);
+      });
+      expect(screen.queryByRole("button", { name: "Show results" })).toBeNull();
+    });
+
     test("clicking Refine commits the search bar draft Q to the URL before opening", async () => {
       mockBoth({ results: makeResult(120, ["r1"]) });
       renderSearchPage();

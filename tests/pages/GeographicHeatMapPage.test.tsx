@@ -278,6 +278,20 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Country Clickthrough").map((e) => e[3])).toEqual(["Kenya"]);
   });
 
+  test("a keyword search from the filter search redraws the heat map with the panel's ticks", () => {
+    renderAt("?q=heat");
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.input(screen.getByLabelText("Search filters"), {
+      target: { value: "zzz" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }),
+    );
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+    );
+  });
+
   test("applying the panel's filters puts them in the heat map URL", () => {
     renderAt("?q=heat&concept=level%3Asecondary");
     fireEvent.click(screen.getByLabelText("Secondary"));

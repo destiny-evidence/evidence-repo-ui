@@ -1071,6 +1071,37 @@ describe("FilterDrawer search", () => {
     expect(marks()).toEqual(["Low", "Low"]);
   });
 
+  test("with nothing matching, shows all filters again on request, ticks kept", () => {
+    const { container } = renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    search("zzz");
+    expect(screen.getByText("No matches.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5 filters" }));
+    expect(screen.getByLabelText("Search filters")).toHaveValue("");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(screen.getByLabelText(/^Low income/)).toBeChecked();
+  });
+
+  test("a keyword search from the filter search applies the ticks with the typed text", () => {
+    const onApply = vi.fn();
+    renderDrawer({ onApply, expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    search(" zzz ");
+    fireEvent.click(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" }));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
+    );
+  });
+
+  test("the keyword search waits for a valid year", () => {
+    renderDrawer();
+    fireEvent.input(screen.getByLabelText("Start year"), {
+      target: { value: "20" },
+    });
+    search("zzz");
+    expect(screen.getByRole("button", { name: "Search titles and abstracts for “zzz”" })).toBeDisabled();
+  });
+
   test("narrows the income group card to the matching groups", () => {
     renderDrawer();
     search("low");
