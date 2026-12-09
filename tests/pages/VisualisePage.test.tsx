@@ -1482,11 +1482,11 @@ describe("VisualisePage analytics", () => {
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     expect([
-      ...mapEvents("Filter Search Started"),
-      ...mapEvents("Filter Keyword Search Clicked"),
+      ...mapEvents("Map Filter Search Started"),
+      ...mapEvents("Map Filter Keyword Search Clicked"),
     ]).toEqual([
-      ["trackEvent", "EvidenceMap", "Filter Search Started", undefined, undefined],
-      ["trackEvent", "EvidenceMap", "Filter Keyword Search Clicked", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Map Filter Search Started", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Map Filter Keyword Search Clicked", undefined, undefined],
     ]);
   });
 

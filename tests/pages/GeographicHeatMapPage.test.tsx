@@ -298,7 +298,7 @@ describe("GeographicHeatMapPage", () => {
       "zzz",
       expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
-    expect(events("Filter Keyword Search Clicked")).toHaveLength(1);
+    expect(events("Heat Map Filter Keyword Search Clicked")).toHaveLength(1);
     expect(events("Search Changed").map((e) => e[3])).toEqual(["updated"]);
   });
 
