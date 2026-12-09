@@ -70,17 +70,17 @@ export function MapSourceMenu({
     buttonRef.current?.focus();
   }
 
-  async function submit() {
+  function submit() {
     if (check.status === "checking") return;
     const next = draft.trim();
     if (next === query) {
       close();
       return;
     }
-    if (await check.hasResults(countMatches(next))) {
+    void check.whenResults(countMatches(next), () => {
       close();
       onApply(next);
-    }
+    });
   }
 
   return (
@@ -128,7 +128,7 @@ export function MapSourceMenu({
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.isComposing) {
                 e.preventDefault();
-                void submit();
+                submit();
               }
             }}
           />
@@ -162,7 +162,7 @@ export function MapSourceMenu({
               type="button"
               class="export-menu__action map-scope-menu__primary"
               disabled={check.status === "checking"}
-              onClick={() => void submit()}
+              onClick={submit}
             >
               {check.status === "checking" ? CHECKING_LABEL : "Update map"}
             </button>

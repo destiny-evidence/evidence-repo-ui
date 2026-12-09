@@ -125,7 +125,7 @@ export function FilterCardList({
     inputRef.current?.focus();
   };
 
-  async function searchText(filters: AppliedFilters) {
+  function searchText(filters: AppliedFilters) {
     const text = query.trim();
     // Only before a count: Search hands the text to its search bar, which
     // explains a rejection itself.
@@ -139,9 +139,12 @@ export function FilterCardList({
       clearQuery();
       return;
     }
-    if (count && !(await check.hasResults(count))) return;
-    latestOnSearchText.current(text, filters);
-    clearQuery();
+    const apply = () => {
+      latestOnSearchText.current(text, filters);
+      clearQuery();
+    };
+    if (count) void check.whenResults(count, apply);
+    else apply();
   }
 
   const cards = items.map((item) => {
@@ -232,7 +235,7 @@ export function FilterCardList({
               disabled={applied === null || check.status === "checking"}
               onClick={() => {
                 track(FILTER_SEARCH_EVENTS[analyticsCategory].keywordClicked);
-                if (applied) void searchText(applied);
+                if (applied) searchText(applied);
               }}
             >
               {check.status === "checking"

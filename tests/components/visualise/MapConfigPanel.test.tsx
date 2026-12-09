@@ -379,6 +379,27 @@ describe("keyword search from the filter search", () => {
     expect(onApply).not.toHaveBeenCalled();
   });
 
+  test("nothing applies once the panel unmounts, even as the count settles", async () => {
+    let unmounted = false;
+    const appliedWhileUnmounted: boolean[] = [];
+    const check = deferred<number>();
+    const { unmount } = renderPanel({
+      onApply: () => appliedWhileUnmounted.push(unmounted),
+      countMatches: () => check.promise,
+    });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await act(async () => {
+      void check.promise.then(() => {
+        unmount();
+        unmounted = true;
+      });
+      check.resolve(7);
+      await new Promise((settled) => setTimeout(settled));
+    });
+    expect(appliedWhileUnmounted).not.toContain(true);
+  });
+
   test("an edit ends a check for good, even when the edit is reversed; the next click checks afresh", async () => {
     const onApply = vi.fn();
     const checks = [deferred<number>(), deferred<number>(), deferred<number>()];

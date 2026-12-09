@@ -29,8 +29,9 @@ export function useResultsCheck() {
     setStatus("idle");
   }
 
-  // True once `count` finds results, unless the check was reset meanwhile.
-  async function hasResults(count: Promise<number>): Promise<boolean> {
+  // Calls `apply` once `count` finds results, unless the check was reset
+  // meanwhile; in the same step as that test, so no reset can land between.
+  async function whenResults(count: Promise<number>, apply: () => void) {
     const current = attempt.current;
     setStatus("checking");
     let total: number;
@@ -39,12 +40,12 @@ export function useResultsCheck() {
     } catch (error) {
       const rejected = error instanceof ApiError && error.status === 400;
       if (current === attempt.current) setStatus(rejected ? "rejected" : "error");
-      return false;
+      return;
     }
-    if (current !== attempt.current) return false;
+    if (current !== attempt.current) return;
     setStatus(total === 0 ? "empty" : "idle");
-    return total > 0;
+    if (total > 0) apply();
   }
 
-  return { status, hasResults, reset };
+  return { status, whenResults, reset };
 }
