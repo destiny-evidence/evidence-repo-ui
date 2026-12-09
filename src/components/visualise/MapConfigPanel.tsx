@@ -267,13 +267,6 @@ function MapFilterPanelInner({
     if (filters) onApply(filters);
   }
 
-  // Applying would change nothing but add a history entry.
-  const unchanged = (q: string) => q === params.q && !draft.dirty;
-
-  function handleSearchText(q: string, filters: AppliedFilters) {
-    if (!unchanged(q)) onApply(filters, q);
-  }
-
   return (
     <>
       <div class="map-config-panel__body">
@@ -281,9 +274,10 @@ function MapFilterPanelInner({
           draft={draft}
           analyticsCategory={category}
           showCountryDerivedFilters={showCountryDerivedFilters}
-          onSearchText={handleSearchText}
+          onSearchText={(q, filters) => onApply(filters, q)}
+          // Null when applying would change nothing but add a history entry.
           countSearchText={(q, filters) =>
-            unchanged(q) ? null : countMatches(q, filters)
+            q === params.q && !draft.dirty ? null : countMatches(q, filters)
           }
           {...cardOptions}
         />
@@ -345,12 +339,6 @@ function MapConfigPanelInner({
     if (filters) onApply({ axes: draftAxes, filters });
   }
 
-  const unchanged = (q: string) => q === params.q && !pending;
-
-  function handleSearchText(q: string, filters: AppliedFilters) {
-    if (!unchanged(q)) onApply({ axes: draftAxes, filters, q });
-  }
-
   return (
     <>
       <div class="map-config-panel__body">
@@ -375,9 +363,10 @@ function MapConfigPanelInner({
             draft={draft}
             analyticsCategory="EvidenceMap"
             showCountryDerivedFilters={showCountryDerivedFilters}
-            onSearchText={handleSearchText}
+            onSearchText={(q, filters) => onApply({ axes: draftAxes, filters, q })}
+            // Null when applying would change nothing but add a history entry.
             countSearchText={(q, filters) =>
-              unchanged(q) ? null : countMatches(q, filters)
+              q === params.q && !pending ? null : countMatches(q, filters)
             }
             {...cardOptions}
           />

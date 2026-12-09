@@ -61,7 +61,7 @@ interface FilterCardListProps extends FilterCardOptions {
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
-  // Null: the search would change nothing, so there is nothing to check.
+  // Null: the search would change nothing, so the list only clears.
   countSearchText?: (
     query: string,
     filters: AppliedFilters,
@@ -135,6 +135,10 @@ export function FilterCardList({
       return;
     }
     const count = countSearchText?.(text, filters);
+    if (count === null) {
+      clearQuery();
+      return;
+    }
     if (count && !(await check.hasResults(count))) return;
     latestOnSearchText.current(text, filters);
     clearQuery();
