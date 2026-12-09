@@ -234,7 +234,10 @@ export function FilterCardList({
               class="filter-actions__btn filter-actions__btn--reset"
               disabled={applied === null || check.status === "checking"}
               onClick={() => {
-                track(FILTER_SEARCH_EVENTS[analyticsCategory].keywordClicked);
+                track({
+                  ...FILTER_SEARCH_EVENTS[analyticsCategory].titlesClicked,
+                  name: query.trim(),
+                });
                 if (applied) searchText(applied);
               }}
             >

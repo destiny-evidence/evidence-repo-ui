@@ -1230,7 +1230,7 @@ describe("FilterDrawer search", () => {
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
         ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
         ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
-        ["trackEvent", "Filters", "Filter Keyword Search Clicked", undefined, undefined],
+        ["trackEvent", "Filters", "Filter Search Titles and Abstracts Clicked", "zzz", undefined],
       ]);
     });
   });

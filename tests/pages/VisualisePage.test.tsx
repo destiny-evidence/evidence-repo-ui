@@ -1483,10 +1483,10 @@ describe("VisualisePage analytics", () => {
     fireEvent.click(keywordSearchButton("zzz"));
     expect([
       ...mapEvents("Map Filter Search Started"),
-      ...mapEvents("Map Filter Keyword Search Clicked"),
+      ...mapEvents("Map Filter Search Titles and Abstracts Clicked"),
     ]).toEqual([
       ["trackEvent", "EvidenceMap", "Map Filter Search Started", undefined, undefined],
-      ["trackEvent", "EvidenceMap", "Map Filter Keyword Search Clicked", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Map Filter Search Titles and Abstracts Clicked", "zzz", undefined],
     ]);
   });
 

@@ -9,29 +9,35 @@ export type MapCategory = "EvidenceMap" | "GeographicHeatMap";
 export type FilterListCategory = "Filters" | MapCategory;
 
 // Named apart per surface, since Event Actions groups an action across categories.
-// `started`: empty to a term; `keywordClicked`: the no-match keyword search, applied or not.
+// `started`: empty to a term; `titlesClicked`: the no-match "Search titles and
+// abstracts" button, applied or not, named with the text typed.
 export const FILTER_SEARCH_EVENTS = {
   Filters: {
     started: { category: "Filters", action: "Filter Search Started" },
-    keywordClicked: { category: "Filters", action: "Filter Keyword Search Clicked" },
+    titlesClicked: {
+      category: "Filters",
+      action: "Filter Search Titles and Abstracts Clicked",
+    },
   },
   EvidenceMap: {
     started: { category: "EvidenceMap", action: "Map Filter Search Started" },
-    keywordClicked: {
+    titlesClicked: {
       category: "EvidenceMap",
-      action: "Map Filter Keyword Search Clicked",
+      action: "Map Filter Search Titles and Abstracts Clicked",
     },
   },
   GeographicHeatMap: {
     started: { category: "GeographicHeatMap", action: "Heat Map Filter Search Started" },
-    keywordClicked: {
+    titlesClicked: {
       category: "GeographicHeatMap",
-      action: "Heat Map Filter Keyword Search Clicked",
+      action: "Heat Map Filter Search Titles and Abstracts Clicked",
     },
   },
 } as const;
 type FilterSearchEvents = (typeof FILTER_SEARCH_EVENTS)[FilterListCategory];
-type FilterSearchEvent = FilterSearchEvents[keyof FilterSearchEvents];
+type FilterSearchEvent =
+  | FilterSearchEvents["started"]
+  | (FilterSearchEvents["titlesClicked"] & { name: string });
 
 export type AnalyticsEvent =
   // name: sort key (relevance | newest | oldest)
