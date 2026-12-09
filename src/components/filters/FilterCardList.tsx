@@ -2,7 +2,7 @@ import type { ComponentChildren, ComponentProps } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
-import type { FilterAnalyticsSource } from "@/analytics/events";
+import type { FilterListCategory } from "@/analytics/events";
 import {
   CHECK_FAILED_MESSAGE,
   CHECKING_LABEL,
@@ -52,7 +52,7 @@ export interface FilterCardOptions extends FacetCardOptions {
 
 interface FilterCardListProps extends FilterCardOptions {
   draft: FilterDraft;
-  analyticsSource: FilterAnalyticsSource;
+  analyticsCategory: FilterListCategory;
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
@@ -72,7 +72,7 @@ interface FilterCardListProps extends FilterCardOptions {
  */
 export function FilterCardList({
   draft,
-  analyticsSource,
+  analyticsCategory,
   countNoun = "results",
   showCountryDerivedFilters,
   pinnedFilters,
@@ -110,11 +110,7 @@ export function FilterCardList({
   const changeQuery = (next: string) => {
     const nextTerm = normaliseForSearch(next).trim();
     if (!searching && nextTerm !== "") {
-      track({
-        category: "Filters",
-        action: "Search Started",
-        name: analyticsSource,
-      });
+      track({ category: analyticsCategory, action: "Filter Search Started" });
     }
     setQuery(next);
     if (nextTerm !== term) setToggled(new Map());
@@ -227,9 +223,8 @@ export function FilterCardList({
               disabled={applied === null || check.status === "checking"}
               onClick={() => {
                 track({
-                  category: "Filters",
-                  action: "Keyword Search Clicked",
-                  name: analyticsSource,
+                  category: analyticsCategory,
+                  action: "Filter Keyword Search Clicked",
                 });
                 if (applied) void searchText(applied);
               }}

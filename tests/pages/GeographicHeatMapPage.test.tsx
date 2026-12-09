@@ -299,7 +299,7 @@ describe("GeographicHeatMapPage", () => {
       expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
     expect(window._paq).toContainEqual(
-      ["trackEvent", "Filters", "Keyword Search Clicked", "GeographicHeatMap", undefined],
+      ["trackEvent", "GeographicHeatMap", "Filter Keyword Search Clicked", undefined, undefined],
     );
   });
 

@@ -1228,9 +1228,9 @@ describe("FilterDrawer search", () => {
       searchFilters("zzz");
       fireEvent.click(keywordSearchButton("zzz"));
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
-        ["trackEvent", "Filters", "Search Started", "Search", undefined],
-        ["trackEvent", "Filters", "Search Started", "Search", undefined],
-        ["trackEvent", "Filters", "Keyword Search Clicked", "Search", undefined],
+        ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
+        ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
+        ["trackEvent", "Filters", "Filter Keyword Search Clicked", undefined, undefined],
       ]);
     });
   });

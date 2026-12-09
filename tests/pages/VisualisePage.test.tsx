@@ -1475,14 +1475,17 @@ describe("VisualisePage analytics", () => {
     window._paq = undefined;
   });
 
-  test("names the evidence map as the filter search's analytics source", () => {
+  test("files the filter search's events under the evidence map", () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 0, is_lower_bound: false } });
     render(<VisualisePage />);
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
-    expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
-      ["trackEvent", "Filters", "Search Started", "EvidenceMap", undefined],
-      ["trackEvent", "Filters", "Keyword Search Clicked", "EvidenceMap", undefined],
+    expect([
+      ...mapEvents("Filter Search Started"),
+      ...mapEvents("Filter Keyword Search Clicked"),
+    ]).toEqual([
+      ["trackEvent", "EvidenceMap", "Filter Search Started", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Filter Keyword Search Clicked", undefined, undefined],
     ]);
   });
 
