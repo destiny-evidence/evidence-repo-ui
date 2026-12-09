@@ -15,6 +15,7 @@ vi.mock("@/hooks/useSearchFacets", () => ({
 }));
 
 import { MapConfigPanel } from "@/components/visualise/MapConfigPanel";
+import { ApiError } from "@/api/client";
 import {
   AXIS_COUNTRIES,
   AXIS_INCOME_GROUPS,
@@ -341,6 +342,16 @@ describe("keyword search from the filter search", () => {
     expect(countMatches).not.toHaveBeenCalled();
     searchFilters("HIV/AID");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("explains a keyword the search rejects that the local check let through", async () => {
+    const countMatches = vi.fn().mockRejectedValue(new ApiError(400, "Bad Query String"));
+    renderPanel({ countMatches });
+    searchFilters("NOT NOT phonics");
+    fireEvent.click(keywordSearchButton("NOT NOT phonics"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Part of this query can’t be searched. Check the operators, brackets and quotes.",
+    );
   });
 
   test("drops a check that finishes after the search text or filters change, or after unmount", async () => {

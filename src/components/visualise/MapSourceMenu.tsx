@@ -8,6 +8,7 @@ import {
 } from "@/hooks/useResultsCheck";
 import { ChevronDownIcon } from "@/components/common/icons";
 import { SearchHint } from "@/components/search/SearchHint";
+import { rejectedQueryIssue, spokenIssue } from "@/services/queryIssues";
 import "@/components/search/ExportMenu.css";
 import "./MapScopeMenus.css";
 
@@ -135,6 +136,11 @@ export function MapSourceMenu({
           {check.status === "empty" && (
             <p class="map-source-menu__error" role="alert">
               No {countNoun} match. Try a broader query or remove a filter.
+            </p>
+          )}
+          {check.status === "rejected" && (
+            <p class="map-source-menu__error" role="alert">
+              {spokenIssue(rejectedQueryIssue(draft.trim()))}
             </p>
           )}
           {check.status === "error" && (

@@ -32,7 +32,12 @@ import {
   schemeDisplayLabel,
   type Concept,
 } from "@/services/vocabulary/vocabularyService";
-import { findQueryIssue, spokenIssue, type QueryIssue } from "@/services/queryIssues";
+import {
+  findQueryIssue,
+  rejectedQueryIssue,
+  spokenIssue,
+  type QueryIssue,
+} from "@/services/queryIssues";
 import type { PinnedFilter } from "@/types/models";
 import { WB_INCOME_GROUPS } from "@/utils/wbIncomeGroup";
 import type { AppliedFilters, FilterDraft } from "./useFilterDraft";
@@ -235,9 +240,9 @@ export function FilterCardList({
                 No {countNoun} match “{query.trim()}” with these filters.
               </p>
             )}
-            {issue && (
+            {(issue || check.status === "rejected") && (
               <p class="filter-card-list__check-error" role="alert">
-                {spokenIssue(issue)}
+                {spokenIssue(issue ?? rejectedQueryIssue(query.trim()))}
               </p>
             )}
             {check.status === "error" && (

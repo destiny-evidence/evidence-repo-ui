@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { ApiError } from "@/api/client";
 
-export type ResultsCheckStatus = "idle" | "checking" | "empty" | "error";
+// "rejected": the search refused the query itself, so a retry can't help.
+export type ResultsCheckStatus = "idle" | "checking" | "empty" | "rejected" | "error";
 
 export const CHECKING_LABEL = "Checking…";
 export const CHECK_FAILED_MESSAGE = "Couldn’t check the search. Try again.";
@@ -34,8 +36,9 @@ export function useResultsCheck() {
     let total: number;
     try {
       total = await count;
-    } catch {
-      if (current === attempt.current) setStatus("error");
+    } catch (error) {
+      const rejected = error instanceof ApiError && error.status === 400;
+      if (current === attempt.current) setStatus(rejected ? "rejected" : "error");
       return false;
     }
     if (current !== attempt.current) return false;

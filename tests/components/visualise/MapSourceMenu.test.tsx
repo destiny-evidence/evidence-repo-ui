@@ -7,6 +7,7 @@ import {
   cleanup,
 } from "@testing-library/preact";
 import { MapSourceMenu } from "@/components/visualise/MapSourceMenu";
+import { ApiError } from "@/api/client";
 
 beforeEach(cleanup);
 
@@ -61,6 +62,23 @@ describe("MapSourceMenu", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/no investigations match/i);
     expect(onApply).not.toHaveBeenCalled();
     expect(field()).toBeInTheDocument();
+  });
+
+  test("explains a query the search rejects, rather than offering a retry", async () => {
+    const { countMatches, onApply } = setup();
+    countMatches.mockRejectedValue(new ApiError(400, "Bad Query String"));
+    fireEvent.click(trigger());
+    typeAndEnter("HIV/AIDS");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      'Slashes can’t be searched. Put "HIV/AIDS" in quotes to search it as one phrase.',
+    );
+    typeAndEnter("NOT NOT phonics");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Part of this query can’t be searched. Check the operators, brackets and quotes.",
+      ),
+    );
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   test("a check cancelled by Escape doesn't apply", async () => {
