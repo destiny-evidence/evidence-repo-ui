@@ -23,7 +23,11 @@ import type { FacetType } from "@/services/apiClient";
 import type { Community, MapAxis, FacetTotals } from "@/types/models";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import { track } from "@/analytics/matomo";
-import { activeFilters, withoutDefaults } from "@/analytics/searchEvents";
+import {
+  activeFilters,
+  mapSearchChangedEvent,
+  withoutDefaults,
+} from "@/analytics/searchEvents";
 import { countryName } from "@/utils/country";
 import { formatTotal } from "@/utils/searchTotal";
 import {
@@ -113,22 +117,14 @@ function GeographicHeatMapView({ community }: { community: Community }) {
     );
   }
 
-  function trackSearchChanged(q: string) {
-    track({
-      category: "GeographicHeatMap",
-      action: "Search Changed",
-      name: q ? "updated" : "cleared",
-    });
-  }
-
   function handleQueryChange(q: string) {
-    trackSearchChanged(q);
+    track(mapSearchChangedEvent("GeographicHeatMap", q));
     apply({ ...params, q });
   }
 
-  function handlePanelApply(filters: AppliedFilters, q?: string) {
-    if (q !== undefined && q !== params.q) trackSearchChanged(q);
-    apply({ ...params, ...filters, q: q ?? params.q });
+  function handlePanelApply(filters: AppliedFilters, q = params.q) {
+    if (q !== params.q) track(mapSearchChangedEvent("GeographicHeatMap", q));
+    apply({ ...params, ...filters, q });
   }
 
   function handleResetAll() {

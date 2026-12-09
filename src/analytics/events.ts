@@ -5,7 +5,7 @@ export type AnalyticsEventPayload = { name?: string; value?: number };
 // both are generic slots — so each variant notes what they hold.
 // Actions the evidence map and geographic heat map report alike.
 export type MapCategory = "EvidenceMap" | "GeographicHeatMap";
-// A filter list reports under the category of the page it sits on.
+// A filter list reports under its host's category: the drawer's or the map's.
 export type FilterListCategory = "Filters" | MapCategory;
 
 export type AnalyticsEvent =
@@ -45,7 +45,8 @@ export type AnalyticsEvent =
   | { category: MapCategory; action: "Panel Toggled"; name: string }
   // name: search (a query or filters) | repository — from Search's Visualise menu
   | { category: MapCategory; action: "Visualised From Search"; name: string }
-  // name: updated (a new query) | cleared — from the map's Search popover
+  // name: updated (a new query) | cleared — from the map's Search popover, or its
+  // filter search applying a new keyword
   | { category: MapCategory; action: "Search Changed"; name: string }
   // name: `${rowValue} x ${columnValue}` — the cell's two axis values
   | { category: "EvidenceMap"; action: "Cell Clicked"; name: string }

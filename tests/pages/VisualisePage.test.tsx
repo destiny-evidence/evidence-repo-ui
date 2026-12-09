@@ -259,6 +259,7 @@ beforeEach(() => {
   mockUseUrlParams.mockReset();
   mockUseSearchFacets.mockClear();
   mockNavigate.mockReset();
+  mockSearchReferences.mockReset();
   // Sensible defaults; individual tests override useCrossFacets.
   mockUseUrlParams.mockReturnValue("");
   mockUseVocabulary.mockReturnValue({
@@ -1489,18 +1490,24 @@ describe("VisualisePage analytics", () => {
     ]);
   });
 
-  test("the panel reports a search change only when it applies a new keyword", async () => {
+  test("the panel keeps the map's keyword, and reports a search change only for a new one", async () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
-    mockUseUrlParams.mockReturnValue("?q=zzz");
+    // Already canonical, so every navigation below is the panel's.
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
     render(<VisualisePage />);
+    const lastUrl = () => mockNavigate.mock.calls.at(-1)?.[0];
     fireEvent.click(screen.getByLabelText("Secondary"));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mockNavigate).toHaveBeenCalledOnce();
+    expect(lastUrl()).toContain("q=zzz&");
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(2));
+    expect(mapEvents("Search Changed")).toEqual([]);
     searchFilters("zzzz");
     fireEvent.click(keywordSearchButton("zzzz"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(3));
+    expect(lastUrl()).toContain("q=zzzz&");
     expect(mapEvents("Search Changed").map((e) => e[3])).toEqual(["updated"]);
   });
 
@@ -1920,14 +1927,6 @@ describe("VisualisePage on small screens", () => {
 
     expect(screen.getByRole("button", { name: "Show results" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Filters" })).toHaveFocus();
-  });
-
-  test("applying the panel keeps the map's keyword", () => {
-    mockUseUrlParams.mockReturnValue("?q=phonics");
-    render(<VisualisePage />);
-    fireEvent.click(screen.getByLabelText("Secondary"));
-    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
-    expect(mockNavigate.mock.calls.at(-1)?.[0]).toContain("q=phonics");
   });
 
   test("a keyword search from the filter search redraws the map with the panel's ticks", async () => {

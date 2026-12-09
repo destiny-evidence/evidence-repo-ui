@@ -35,18 +35,21 @@ interface MapConfigPanelProps extends MapConfigPanelInnerProps, PanelChromeProps
   loading: boolean;
 }
 
+// What the evidence map panel applies.
+export interface MapConfigApplied {
+  axes: EvidenceMapAxes;
+  filters: AppliedFilters;
+  // The filter search's text, when its keyword search applies.
+  q?: string;
+}
+
 // `schemes` and `showCountryDerivedFilters` also drive the axis dropdowns.
 interface MapConfigPanelInnerProps extends FilterDraftInputs, FilterCardOptions {
   // Currently-applied axes (from the URL) → the initial axis draft.
   appliedAxes: EvidenceMapAxes;
   // Community defaults — what "Reset all" restores the axes to.
   defaultAxes: EvidenceMapAxes;
-  // `q`: a new keyword, from the filter search's keyword search.
-  onApply: (next: {
-    axes: EvidenceMapAxes;
-    filters: AppliedFilters;
-    q?: string;
-  }) => void;
+  onApply: (next: MapConfigApplied) => void;
   // Checks that a keyword search from the filters has results before it applies.
   countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
@@ -198,7 +201,7 @@ interface MapFilterPanelProps
   label: string;
   category: MapCategory;
   mapAxes?: readonly MapAxis[];
-  // `q`: a new keyword, from the filter search's keyword search.
+  // `q`: the filter search's text, when its keyword search applies.
   onApply: (filters: AppliedFilters, q?: string) => void;
   // Checks that a keyword search from the filters has results before it applies.
   countMatches: (query: string, filters: AppliedFilters) => Promise<number>;

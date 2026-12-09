@@ -15,7 +15,7 @@ export type { AppliedFilters };
 interface FilterDrawerProps extends FilterDraftInputs, FilterCardOptions {
   open: boolean;
   title?: string;
-  // `q`: a new keyword, from the filter search's keyword search.
+  // `q`: the filter search's text, when its keyword search applies.
   onApply: (next: AppliedFilters, q?: string) => void;
   onCancel: () => void;
 }

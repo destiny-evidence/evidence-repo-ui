@@ -16,6 +16,7 @@ import {
   type SearchParams,
 } from "@/services/searchParams";
 import type { Community } from "@/types/models";
+import type { AnalyticsEvent, MapCategory } from "./events";
 
 // True when the user has actually searched or filtered — as opposed to a plain
 // browse landing (no query, no filters), which is already a pageview and would
@@ -105,4 +106,12 @@ export function activeFilters(
   }
 
   return { values, categories };
+}
+
+// A map now showing keyword `q`, from its search box or its filter search.
+export function mapSearchChangedEvent(
+  category: MapCategory,
+  q: string,
+): Extract<AnalyticsEvent, { action: "Search Changed" }> {
+  return { category, action: "Search Changed", name: q ? "updated" : "cleared" };
 }

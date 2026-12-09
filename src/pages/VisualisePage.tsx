@@ -41,6 +41,7 @@ import { track } from "@/analytics/matomo";
 import {
   activeFilters,
   conceptPathName,
+  mapSearchChangedEvent,
   withoutDefaults,
 } from "@/analytics/searchEvents";
 import { indexConceptPaths } from "@/components/filters/conceptSchemeFilterState";
@@ -51,6 +52,7 @@ import { CellSizeSelect } from "@/components/visualise/CellSizeSelect";
 import {
   MapConfigPanel,
   MapConfigRail,
+  type MapConfigApplied,
 } from "@/components/visualise/MapConfigPanel";
 import { useMapPanel } from "@/components/visualise/useMapPanel";
 import { MapFiltersMenu } from "@/components/visualise/MapFiltersMenu";
@@ -377,12 +379,8 @@ function EvidenceMapView({
   function handleApply({
     axes: nextAxes,
     filters,
-    q,
-  }: {
-    axes: EvidenceMapAxes;
-    filters: AppliedFilters;
-    q?: string;
-  }) {
+    q = params.q,
+  }: MapConfigApplied) {
     // Deliberately-chosen axes, as opposed to the ones a view merely landed on —
     // the map's own default pair would otherwise dominate `Map Viewed`.
     if (axisPairToken(nextAxes) !== axisPairToken(axes)) {
@@ -395,8 +393,8 @@ function EvidenceMapView({
         ),
       });
     }
-    if (q !== undefined && q !== params.q) trackSearchChanged(q);
-    const nextParams: SearchParams = { ...params, ...filters, q: q ?? params.q, page: 1 };
+    if (q !== params.q) track(mapSearchChangedEvent("EvidenceMap", q));
+    const nextParams: SearchParams = { ...params, ...filters, q, page: 1 };
     navigate(
       buildVisualiseUrl(community.slug, nextParams, nextAxes),
     );
@@ -468,16 +466,8 @@ function EvidenceMapView({
     );
   }
 
-  function trackSearchChanged(q: string) {
-    track({
-      category: "EvidenceMap",
-      action: "Search Changed",
-      name: q ? "updated" : "cleared",
-    });
-  }
-
   function handleQueryChange(q: string) {
-    trackSearchChanged(q);
+    track(mapSearchChangedEvent("EvidenceMap", q));
     navigate(buildVisualiseUrl(community.slug, { ...params, q }, axes));
   }
 
