@@ -127,8 +127,8 @@ export function FilterCardList({
 
   function searchText(filters: AppliedFilters) {
     const text = query.trim();
-    // Only before a count: Search hands the text to its search bar, which
-    // explains a rejection itself.
+    // Only where the host counts first; Search hands the text to its search
+    // bar, which explains a rejection itself.
     const textIssue = countSearchText ? findQueryIssue(text) : null;
     if (textIssue) {
       setIssue(textIssue);
