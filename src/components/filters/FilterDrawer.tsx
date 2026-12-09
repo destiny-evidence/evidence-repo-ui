@@ -15,7 +15,8 @@ export type { AppliedFilters };
 interface FilterDrawerProps extends FilterDraftInputs, FilterCardOptions {
   open: boolean;
   title?: string;
-  onApply: (next: AppliedFilters) => void;
+  // `q`: a new keyword, from the filter search's keyword search.
+  onApply: (next: AppliedFilters, q?: string) => void;
   onCancel: () => void;
 }
 
@@ -62,7 +63,7 @@ function FilterDrawerPanel({
       onCancel();
       return;
     }
-    onApply({ ...filters, q });
+    onApply(filters, q);
   }
 
   return (

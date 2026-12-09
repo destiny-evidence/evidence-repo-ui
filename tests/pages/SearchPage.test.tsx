@@ -1043,6 +1043,23 @@ describe("SearchPage", () => {
       });
     });
 
+    test("Show results keeps the search's keyword", async () => {
+      history.replaceState(null, "", "/esea?q=phonics");
+      mockBoth({ results: makeResult(7, ["r1"]) });
+      renderSearchPage();
+      await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole("button", { name: /Refine/ }));
+      fireEvent.click(screen.getByLabelText("Returns to Education"));
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+
+      await waitFor(() => {
+        const url = new URLSearchParams(window.location.search);
+        expect(url.getAll("concept")).toEqual([URI_RETURNS]);
+        expect(url.get("q")).toBe("phonics");
+      });
+    });
+
     test("Cancel closes the drawer without changing the URL", async () => {
       mockBoth({ results: makeResult(120, ["r1"]) });
       renderSearchPage();

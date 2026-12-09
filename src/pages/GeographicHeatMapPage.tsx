@@ -254,7 +254,7 @@ function GeographicHeatMapView({ community }: { community: Community }) {
         appliedEndYear={params.endYear}
         params={params}
         countNoun={noun}
-        onApply={(filters) => apply({ ...params, ...filters })}
+        onApply={(filters, q) => apply({ ...params, ...filters, q: q ?? params.q })}
         countMatches={countMatches}
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}

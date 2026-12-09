@@ -41,7 +41,12 @@ interface MapConfigPanelInnerProps extends FilterDraftInputs, FilterCardOptions 
   appliedAxes: EvidenceMapAxes;
   // Community defaults — what "Reset all" restores the axes to.
   defaultAxes: EvidenceMapAxes;
-  onApply: (next: { axes: EvidenceMapAxes; filters: AppliedFilters }) => void;
+  // `q`: a new keyword, from the filter search's keyword search.
+  onApply: (next: {
+    axes: EvidenceMapAxes;
+    filters: AppliedFilters;
+    q?: string;
+  }) => void;
   // Checks that a keyword search from the filters has results before it applies.
   countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
@@ -193,7 +198,8 @@ interface MapFilterPanelProps
   label: string;
   category: MapCategory;
   mapAxes?: readonly MapAxis[];
-  onApply: (filters: AppliedFilters) => void;
+  // `q`: a new keyword, from the filter search's keyword search.
+  onApply: (filters: AppliedFilters, q?: string) => void;
   // Checks that a keyword search from the filters has results before it applies.
   countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
@@ -262,7 +268,7 @@ function MapFilterPanelInner({
   const unchanged = (q: string) => q === params.q && !draft.dirty;
 
   function handleSearchText(q: string, filters: AppliedFilters) {
-    if (!unchanged(q)) onApply({ ...filters, q });
+    if (!unchanged(q)) onApply(filters, q);
   }
 
   return (
@@ -339,7 +345,7 @@ function MapConfigPanelInner({
   const unchanged = (q: string) => q === params.q && !pending;
 
   function handleSearchText(q: string, filters: AppliedFilters) {
-    if (!unchanged(q)) onApply({ axes: draftAxes, filters: { ...filters, q } });
+    if (!unchanged(q)) onApply({ axes: draftAxes, filters, q });
   }
 
   return (

@@ -302,7 +302,8 @@ describe("keyword search from the filter search", () => {
     await waitFor(() =>
       expect(onApply).toHaveBeenCalledWith({
         axes: { row: AXES.column, column: AXES.row },
-        filters: expect.objectContaining({ q: "zzz" }),
+        filters: expect.anything(),
+        q: "zzz",
       }),
     );
   });
@@ -406,7 +407,8 @@ describe("keyword search for the keyword in use", () => {
     await waitFor(() =>
       expect(onApply).toHaveBeenCalledWith({
         axes: { row: AXES.column, column: AXES.row },
-        filters: expect.objectContaining({ q: "zzz" }),
+        filters: expect.anything(),
+        q: "zzz",
       }),
     );
     expect(countMatches).toHaveBeenCalledTimes(1);

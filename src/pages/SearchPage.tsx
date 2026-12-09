@@ -340,13 +340,12 @@ function SearchPageInner({ community }: { community: Community }) {
     handleOpenDrawer,
   );
 
-  function handleApplyFilters(next: AppliedFilters) {
-    const committed = draft.commitDraft();
+  function handleApplyFilters(next: AppliedFilters, q?: string) {
     navigate(
       buildSearchUrl(community.slug, {
         ...params,
-        ...committed,
         ...next,
+        q: q ?? draft.commitDraft().q,
         page: 1,
       }),
     );

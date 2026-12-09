@@ -1904,6 +1904,14 @@ describe("VisualisePage on small screens", () => {
     expect(screen.getByRole("heading", { name: "Filters" })).toHaveFocus();
   });
 
+  test("applying the panel keeps the map's keyword", () => {
+    mockUseUrlParams.mockReturnValue("?q=phonics");
+    render(<VisualisePage />);
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mockNavigate.mock.calls.at(-1)?.[0]).toContain("q=phonics");
+  });
+
   test("a keyword search from the filter search redraws the map with the panel's ticks", async () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
     render(<VisualisePage />);

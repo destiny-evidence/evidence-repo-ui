@@ -377,9 +377,11 @@ function EvidenceMapView({
   function handleApply({
     axes: nextAxes,
     filters,
+    q,
   }: {
     axes: EvidenceMapAxes;
     filters: AppliedFilters;
+    q?: string;
   }) {
     // Deliberately-chosen axes, as opposed to the ones a view merely landed on —
     // the map's own default pair would otherwise dominate `Map Viewed`.
@@ -393,7 +395,7 @@ function EvidenceMapView({
         ),
       });
     }
-    const nextParams: SearchParams = { ...params, ...filters, page: 1 };
+    const nextParams: SearchParams = { ...params, ...filters, q: q ?? params.q, page: 1 };
     navigate(
       buildVisualiseUrl(community.slug, nextParams, nextAxes),
     );

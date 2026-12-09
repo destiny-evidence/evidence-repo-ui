@@ -1153,7 +1153,8 @@ describe("FilterDrawer search", () => {
     searchFilters(" zzz ");
     fireEvent.click(keywordSearchButton("zzz"));
     expect(onApply).toHaveBeenCalledWith(
-      expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"] }),
+      "zzz",
     );
   });
 
@@ -1178,7 +1179,8 @@ describe("FilterDrawer search", () => {
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     expect(onApply).toHaveBeenCalledWith(
-      expect.objectContaining({ wbIncomeGroupIds: ["LIC"], q: "zzz" }),
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"] }),
+      "zzz",
     );
   });
 
