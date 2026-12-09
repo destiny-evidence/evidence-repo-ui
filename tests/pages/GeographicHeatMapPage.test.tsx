@@ -301,6 +301,7 @@ describe("GeographicHeatMapPage", () => {
     expect(window._paq).toContainEqual(
       ["trackEvent", "GeographicHeatMap", "Filter Keyword Search Clicked", undefined, undefined],
     );
+    expect(events("Search Changed").map((e) => e[3])).toEqual(["updated"]);
   });
 
   test("a keyword search for the keyword in use redraws only once a filter changes", async () => {
@@ -319,6 +320,7 @@ describe("GeographicHeatMapPage", () => {
         "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
       ),
     );
+    expect(events("Search Changed")).toEqual([]);
   });
 
   test("applying the panel's filters puts them in the heat map URL", () => {
@@ -326,6 +328,7 @@ describe("GeographicHeatMapPage", () => {
     fireEvent.click(screen.getByLabelText("Secondary"));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     expect(mockNavigate).toHaveBeenCalledWith("/test/visualise/geographic?q=heat");
+    expect(events("Search Changed")).toEqual([]);
   });
 
   test("an edited search keeps the filters", async () => {

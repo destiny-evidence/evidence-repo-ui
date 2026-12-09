@@ -395,6 +395,7 @@ function EvidenceMapView({
         ),
       });
     }
+    if (q !== undefined && q !== params.q) trackSearchChanged(q);
     const nextParams: SearchParams = { ...params, ...filters, q: q ?? params.q, page: 1 };
     navigate(
       buildVisualiseUrl(community.slug, nextParams, nextAxes),
@@ -467,12 +468,16 @@ function EvidenceMapView({
     );
   }
 
-  function handleQueryChange(q: string) {
+  function trackSearchChanged(q: string) {
     track({
       category: "EvidenceMap",
       action: "Search Changed",
       name: q ? "updated" : "cleared",
     });
+  }
+
+  function handleQueryChange(q: string) {
+    trackSearchChanged(q);
     navigate(buildVisualiseUrl(community.slug, { ...params, q }, axes));
   }
 

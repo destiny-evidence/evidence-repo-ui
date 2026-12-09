@@ -1489,6 +1489,21 @@ describe("VisualisePage analytics", () => {
     ]);
   });
 
+  test("the panel reports a search change only when it applies a new keyword", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    mockUseUrlParams.mockReturnValue("?q=zzz");
+    render(<VisualisePage />);
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(2));
+    searchFilters("zzzz");
+    fireEvent.click(keywordSearchButton("zzzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(3));
+    expect(mapEvents("Search Changed").map((e) => e[3])).toEqual(["updated"]);
+  });
+
   function mapEvents(action?: string) {
     return (window._paq ?? []).filter(
       (e) =>

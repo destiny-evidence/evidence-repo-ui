@@ -113,13 +113,22 @@ function GeographicHeatMapView({ community }: { community: Community }) {
     );
   }
 
-  function handleQueryChange(q: string) {
+  function trackSearchChanged(q: string) {
     track({
       category: "GeographicHeatMap",
       action: "Search Changed",
       name: q ? "updated" : "cleared",
     });
+  }
+
+  function handleQueryChange(q: string) {
+    trackSearchChanged(q);
     apply({ ...params, q });
+  }
+
+  function handlePanelApply(filters: AppliedFilters, q?: string) {
+    if (q !== undefined && q !== params.q) trackSearchChanged(q);
+    apply({ ...params, ...filters, q: q ?? params.q });
   }
 
   function handleResetAll() {
@@ -254,7 +263,7 @@ function GeographicHeatMapView({ community }: { community: Community }) {
         appliedEndYear={params.endYear}
         params={params}
         countNoun={noun}
-        onApply={(filters, q) => apply({ ...params, ...filters, q: q ?? params.q })}
+        onApply={handlePanelApply}
         countMatches={countMatches}
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}
