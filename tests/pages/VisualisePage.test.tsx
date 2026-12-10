@@ -1481,7 +1481,7 @@ describe("VisualisePage analytics", () => {
     render(<VisualisePage />);
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
-    await screen.findByText(/match “zzz” with these filters/);
+    await screen.findByText(/match “zzz”/);
     expect([
       ...mapEvents("Filter Search Started"),
       ...mapEvents("Keyword Search From No Filter Search Matches"),

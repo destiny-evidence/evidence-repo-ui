@@ -318,9 +318,7 @@ describe("keyword search from the filter search", () => {
     renderPanel({ onApply, countMatches });
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No investigations match “zzz” with these filters.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("No investigations match “zzz”.");
     fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -329,6 +327,16 @@ describe("keyword search from the filter search", () => {
     );
     expect(onApply).not.toHaveBeenCalled();
     expect(filterSearchBox()).toHaveValue("zzz");
+  });
+
+  test("adds “with these filters” when a keyword finds nothing and a filter is ticked", async () => {
+    renderPanel({ countMatches: vi.fn().mockResolvedValue(0) });
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No investigations match “zzz” with these filters.",
+    );
   });
 
   test("explains text the search can't read instead of counting it, until the text changes", () => {

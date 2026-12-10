@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
 import { conceptPathName } from "@/analytics/searchEvents";
+import { hasFilters } from "@/services/searchParams";
 import type { FilterListCategory } from "@/analytics/events";
 import {
   CHECK_FAILED_MESSAGE,
@@ -300,7 +301,11 @@ export function FilterCardList({
             </button>
             {check.status === "empty" && (
               <p class="filter-card-list__check-error" role="alert">
-                No {countNoun} match “{query.trim()}” with these filters.
+                No {countNoun} match “{query.trim()}”
+                {applied !== null && hasFilters({ wbRegionIds: [], ...applied })
+                  ? " with these filters"
+                  : ""}
+                .
               </p>
             )}
             {(issue || check.status === "rejected") && (
