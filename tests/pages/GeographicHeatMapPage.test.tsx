@@ -323,6 +323,14 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Search Changed")).toEqual([]);
   });
 
+  test("reports a value picked through the filter search when the panel applies it", () => {
+    renderAt("?q=heat");
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
   test("applying the panel's filters puts them in the heat map URL", () => {
     renderAt("?q=heat&concept=level%3Asecondary");
     fireEvent.click(screen.getByLabelText("Secondary"));

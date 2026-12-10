@@ -7,6 +7,7 @@ import {
   type AppliedFilters,
   type FilterDraftInputs,
 } from "./useFilterDraft";
+import { useSearchPicks } from "./useSearchPicks";
 import { track } from "@/analytics/matomo";
 import "./FilterDrawer.css";
 
@@ -52,9 +53,13 @@ function FilterDrawerPanel({
     facets: facetTypesFor(cardOptions),
   });
 
+  const searchPicks = useSearchPicks("Filters");
+
   function handleApply() {
     const applied = draft.buildApplied();
-    if (applied) onApply(applied);
+    if (!applied) return;
+    searchPicks.reportApplied(applied);
+    onApply(applied);
   }
 
   function handleSearchText(q: string, filters: AppliedFilters) {
@@ -103,6 +108,7 @@ function FilterDrawerPanel({
       <FilterCardList
         draft={draft}
         analyticsCategory="Filters"
+        searchPicks={searchPicks}
         onSearchText={handleSearchText}
         {...cardOptions}
       />

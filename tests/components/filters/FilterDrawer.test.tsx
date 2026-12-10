@@ -1292,6 +1292,50 @@ describe("FilterDrawer search", () => {
       expect(performed()).toEqual(["zzz"]);
     });
 
+    const appliedPicks = () =>
+      (window._paq ?? [])
+        .filter((e) => e[2] === "Search Results Applied")
+        .map((e) => [e[1], e[3]]);
+
+    test("records each value picked through a filter search when Show results applies it", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3], [URI_JOURNAL, 4]]),
+        countries: new Map([["DE", 230], ["FR", 12]]),
+        wbIncomeGroups: new Map([["LIC", 72]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("fran");
+      fireEvent.click(screen.getByLabelText(/^France/));
+      fireEvent.click(screen.getByLabelText(/^France/));
+      searchFilters("low");
+      fireEvent.click(screen.getByLabelText(/^Low income/));
+      searchFilters("");
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      expect(appliedPicks()).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      expect(appliedPicks()).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+        ["Filters", "Germany"],
+        ["Filters", "Low income"],
+      ]);
+    });
+
+    test("records the picks a keyword search applies", () => {
+      setCounts({ concepts: new Map([[URI_SCHOOL_FEES, 3]]) });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
+      expect(appliedPicks()).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+      ]);
+    });
+
     test("records a search started again after the drawer reopens", () => {
       const { rerender } = renderDrawer();
       searchFilters("journal");

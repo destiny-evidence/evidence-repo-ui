@@ -43,6 +43,7 @@ import type { PinnedFilter } from "@/types/models";
 import { countryName } from "@/utils/country";
 import { WB_INCOME_GROUPS, wbIncomeGroupName } from "@/utils/wbIncomeGroup";
 import type { AppliedFilters, FilterDraft } from "./useFilterDraft";
+import type { SearchPicks } from "./useSearchPicks";
 import "./FilterCardList.css";
 
 // Presentation options for the card stack, passed through by its host.
@@ -60,6 +61,7 @@ export interface FilterCardOptions extends FacetCardOptions {
 interface FilterCardListProps extends FilterCardOptions {
   draft: FilterDraft;
   analyticsCategory: FilterListCategory;
+  searchPicks: SearchPicks;
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
@@ -80,6 +82,7 @@ interface FilterCardListProps extends FilterCardOptions {
 export function FilterCardList({
   draft,
   analyticsCategory,
+  searchPicks,
   countNoun = "results",
   showCountryDerivedFilters,
   pinnedFilters,
@@ -141,7 +144,9 @@ export function FilterCardList({
     if (!searching) return;
     for (const id of after) {
       if (before.has(id)) continue;
-      track({ category: analyticsCategory, action: "Search Results Clicked", name: name(id) });
+      const picked = name(id);
+      track({ category: analyticsCategory, action: "Search Results Clicked", name: picked });
+      searchPicks.record(id, picked);
     }
   };
   const clearQuery = () => {
@@ -164,6 +169,7 @@ export function FilterCardList({
       return;
     }
     const apply = () => {
+      searchPicks.reportApplied(filters);
       latestOnSearchText.current(text, filters);
       clearQuery();
     };

@@ -12,6 +12,7 @@ import {
   type AppliedFilters,
   type FilterDraftInputs,
 } from "@/components/filters/useFilterDraft";
+import { useSearchPicks } from "@/components/filters/useSearchPicks";
 import { track } from "@/analytics/matomo";
 import type { MapCategory } from "@/analytics/events";
 import { offeredLiteralAxes } from "@/services/evidenceMap";
@@ -257,6 +258,8 @@ function MapFilterPanelInner({
     mapAxes,
   });
 
+  const searchPicks = useSearchPicks(category);
+
   function handleReset() {
     track({ category, action: "Reset All", name: "panel" });
     draft.reset();
@@ -264,7 +267,9 @@ function MapFilterPanelInner({
 
   function handleApply() {
     const filters = draft.buildApplied();
-    if (filters) onApply(filters);
+    if (!filters) return;
+    searchPicks.reportApplied(filters);
+    onApply(filters);
   }
 
   return (
@@ -273,6 +278,7 @@ function MapFilterPanelInner({
         <FilterCardList
           draft={draft}
           analyticsCategory={category}
+          searchPicks={searchPicks}
           showCountryDerivedFilters={showCountryDerivedFilters}
           onSearchText={(q, filters) => onApply(filters, q)}
           // Null when applying would change nothing but add a history entry.
@@ -334,9 +340,13 @@ function MapConfigPanelInner({
     draft.reset();
   }
 
+  const searchPicks = useSearchPicks("EvidenceMap");
+
   function handleApply() {
     const filters = draft.buildApplied();
-    if (filters) onApply({ axes: draftAxes, filters });
+    if (!filters) return;
+    searchPicks.reportApplied(filters);
+    onApply({ axes: draftAxes, filters });
   }
 
   return (
@@ -362,6 +372,7 @@ function MapConfigPanelInner({
           <FilterCardList
             draft={draft}
             analyticsCategory="EvidenceMap"
+            searchPicks={searchPicks}
             showCountryDerivedFilters={showCountryDerivedFilters}
             onSearchText={(q, filters) => onApply({ axes: draftAxes, filters, q })}
             // Null when applying would change nothing but add a history entry.

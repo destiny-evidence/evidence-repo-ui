@@ -34,6 +34,8 @@ export type AnalyticsEvent =
     }
   // name: the last text typed in a filter search, once it is cleared or its panel closes
   | { category: FilterListCategory; action: "Search Performed"; name: string }
+  // name: a value ticked during a filter search, as Applied names it; one per such value applied
+  | { category: FilterListCategory; action: "Search Results Applied"; name: string }
   // name: a value ticked while a filter search shows, as Applied names it; ticks only
   | { category: FilterListCategory; action: "Search Results Clicked"; name: string }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
