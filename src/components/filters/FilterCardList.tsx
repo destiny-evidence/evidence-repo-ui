@@ -2,6 +2,7 @@ import type { ComponentChildren, ComponentProps } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
+import { conceptPathName } from "@/analytics/searchEvents";
 import type { FilterListCategory } from "@/analytics/events";
 import {
   CHECK_FAILED_MESSAGE,
@@ -13,7 +14,7 @@ import { ConceptSchemeFilter } from "./ConceptSchemeFilter";
 import { CountryFilter } from "./CountryFilter";
 import { FixedListFilter, type FixedListOption } from "./FixedListFilter";
 import { YearRangeFilter } from "./YearRangeFilter";
-import { summary } from "./conceptSchemeFilterState";
+import { indexConceptPaths, summary } from "./conceptSchemeFilterState";
 import { countryRows, summary as countrySummary } from "./countryFilterState";
 import {
   matchFilter,
@@ -39,7 +40,8 @@ import {
   type QueryIssue,
 } from "@/services/queryIssues";
 import type { PinnedFilter } from "@/types/models";
-import { WB_INCOME_GROUPS } from "@/utils/wbIncomeGroup";
+import { countryName } from "@/utils/country";
+import { WB_INCOME_GROUPS, wbIncomeGroupName } from "@/utils/wbIncomeGroup";
 import type { AppliedFilters, FilterDraft } from "./useFilterDraft";
 import "./FilterCardList.css";
 
@@ -124,6 +126,13 @@ export function FilterCardList({
     setQuery(next);
     if (nextTerm !== term) setToggled(new Map());
   };
+  const recordTicks: RecordTicks = (before, after, name) => {
+    if (!searching) return;
+    for (const id of after) {
+      if (before.has(id)) continue;
+      track({ category: analyticsCategory, action: "Search Results Clicked", name: name(id) });
+    }
+  };
   const clearQuery = () => {
     changeQuery("");
     inputRef.current?.focus();
@@ -152,7 +161,7 @@ export function FilterCardList({
   }
 
   const cards = items.map((item) => {
-    const spec = cardSpec(item, draft, countNoun, collapsibleConceptFilters);
+    const spec = cardSpec(item, draft, countNoun, collapsibleConceptFilters, recordTicks);
     const match = searching ? matchFilter(spec.title, spec.values, term) : null;
     return { key: itemKey(item), spec, match };
   });
@@ -318,6 +327,13 @@ interface CardSpec {
   body: (match: FilterMatch | null) => ComponentChildren;
 }
 
+// Reports the values `after` adds to `before`, by `name`, while a search shows.
+type RecordTicks = (
+  before: ReadonlySet<string>,
+  after: ReadonlySet<string>,
+  name: (id: string) => string,
+) => void;
+
 function itemKey(item: FilterItem): string {
   return item.kind === "scheme" ? item.scheme.uri : item.kind;
 }
@@ -327,6 +343,7 @@ function cardSpec(
   draft: FilterDraft,
   countNoun: string,
   collapsible: boolean,
+  recordTicks: RecordTicks,
 ): CardSpec {
   switch (item.kind) {
     case "year":
@@ -354,7 +371,10 @@ function cardSpec(
             countsLoading={draft.facetCountsLoading}
             countNoun={countNoun}
             highlight={match?.term}
-            onChange={draft.setCountryDraft}
+            onChange={(next) => {
+              recordTicks(draft.countryDraft, next, countryName);
+              draft.setCountryDraft(next);
+            }}
           />
         ),
       };
@@ -365,7 +385,10 @@ function cardSpec(
         counts: draft.facetCounts?.wbIncomeGroups ?? null,
         countsLoading: draft.facetCountsLoading,
         countNoun,
-        onChange: draft.setWbIncomeGroupDraft,
+        onChange: (next) => {
+          recordTicks(draft.wbIncomeGroupDraft, next, wbIncomeGroupName);
+          draft.setWbIncomeGroupDraft(next);
+        },
       });
     case "scheme": {
       const { scheme } = item;
@@ -384,7 +407,11 @@ function cardSpec(
             countNoun={countNoun}
             collapsible={collapsible}
             search={match}
-            onChange={(next) => draft.onSchemeChange(scheme, next)}
+            onChange={(next) => {
+              const paths = indexConceptPaths([scheme]);
+              recordTicks(state, next, (uri) => conceptPathName(paths, uri, uri));
+              draft.onSchemeChange(scheme, next);
+            }}
           />
         ),
       };

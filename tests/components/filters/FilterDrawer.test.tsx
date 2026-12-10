@@ -22,7 +22,9 @@ import {
   OUTCOME_SCHEME_FIXTURE,
   URI_ACCESS,
   URI_JOURNAL,
+  URI_EDUCATION_FINANCE,
   URI_LEARNING,
+  URI_SCHOOL_FEES,
   filterSearchBox,
   keywordSearchButton,
   searchFilters,
@@ -1230,6 +1232,34 @@ describe("FilterDrawer search", () => {
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
         ["trackEvent", "Filters", "Search Started", undefined, undefined],
         ["trackEvent", "Filters", "Keyword Search From No Search Matches", "zzz", undefined],
+      ]);
+    });
+
+    test("records each value ticked during a filter search, named as Applied names it", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3], [URI_EDUCATION_FINANCE, 5], [URI_JOURNAL, 4]]),
+        countries: new Map([["DE", 230]]),
+        wbIncomeGroups: new Map([["LIC", 72]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME] });
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByLabelText(/^Education Finance/));
+      fireEvent.click(screen.getByLabelText(/^Education Finance/));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("low");
+      fireEvent.click(screen.getByLabelText(/^Low income/));
+      expect(
+        (window._paq ?? [])
+          .filter((e) => e[2] === "Search Results Clicked")
+          .map((e) => [e[1], e[3]]),
+      ).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+        ["Filters", "Access to Education > Education Finance"],
+        ["Filters", "Germany"],
+        ["Filters", "Low income"],
       ]);
     });
 

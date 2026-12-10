@@ -32,6 +32,8 @@ export type AnalyticsEvent =
       action: "Keyword Search From No Search Matches";
       name: string;
     }
+  // name: a value ticked while a filter search shows, as Applied names it; ticks only
+  | { category: FilterListCategory; action: "Search Results Clicked"; name: string }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
   // looked at, not what gets chosen.
   | { category: "EvidenceMap"; action: "Map Viewed"; name: string }
