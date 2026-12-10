@@ -14,6 +14,7 @@ vi.mock("@/hooks/useSearchFacets", () => ({
 import { FilterDrawer, type AppliedFilters } from "@/components/filters/FilterDrawer";
 import { useSearchFacets } from "@/hooks/useSearchFacets";
 import type { ComponentProps } from "preact";
+import { useState } from "preact/hooks";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import { makeSearchParams } from "../../fixtures";
 import {
@@ -1231,7 +1232,9 @@ describe("FilterDrawer search", () => {
       fireEvent.click(keywordSearchButton("zzz"));
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
         ["trackEvent", "Filters", "Search Started", undefined, undefined],
+        ["trackEvent", "Filters", "Search Performed", "journal", undefined],
         ["trackEvent", "Filters", "Keyword Search From No Search Matches", "zzz", undefined],
+        ["trackEvent", "Filters", "Search Performed", "zzz", undefined],
       ]);
     });
 
@@ -1261,6 +1264,32 @@ describe("FilterDrawer search", () => {
         ["Filters", "Germany"],
         ["Filters", "Low income"],
       ]);
+    });
+
+    const performed = () =>
+      (window._paq ?? []).filter((e) => e[2] === "Search Performed").map((e) => e[3]);
+
+    test("records each filter search when it ends, named with the last thing typed", () => {
+      const { rerender } = renderDrawer();
+      searchFilters("jour");
+      searchFilters("journal");
+      searchFilters("");
+      searchFilters("^");
+      searchFilters("");
+      searchFilters(" outcome ");
+      rerender({ open: false });
+      expect(performed()).toEqual(["journal", "outcome"]);
+    });
+
+    test("records a keyword search that closes the drawer as one filter search", () => {
+      function ClosesOnApply() {
+        const [open, setOpen] = useState(true);
+        return <FilterDrawer {...baseDrawerProps} open={open} onApply={() => setOpen(false)} />;
+      }
+      render(<ClosesOnApply />);
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
+      expect(performed()).toEqual(["zzz"]);
     });
 
     test("records a search started again after the drawer reopens", () => {

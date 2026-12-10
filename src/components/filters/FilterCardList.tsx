@@ -1,5 +1,5 @@
 import type { ComponentChildren, ComponentProps } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
 import { conceptPathName } from "@/analytics/searchEvents";
@@ -116,6 +116,16 @@ export function FilterCardList({
   // Once per mount: the drawer mounts the list on each opening, a map panel
   // whenever the map's URL changes.
   const searchStarted = useRef(false);
+  // The search showing, recorded once when it ends: the box is cleared, or the
+  // drawer closes or the map panel starts afresh.
+  const openSearch = useRef<string | null>(null);
+  openSearch.current = searching ? query.trim() : null;
+  const endSearch = () => {
+    if (openSearch.current === null) return;
+    track({ category: analyticsCategory, action: "Search Performed", name: openSearch.current });
+    openSearch.current = null;
+  };
+  useEffect(() => endSearch, []);
 
   const changeQuery = (next: string) => {
     const nextTerm = normaliseForSearch(next).trim();
@@ -123,6 +133,7 @@ export function FilterCardList({
       searchStarted.current = true;
       track({ category: analyticsCategory, action: "Search Started" });
     }
+    if (nextTerm === "") endSearch();
     setQuery(next);
     if (nextTerm !== term) setToggled(new Map());
   };
