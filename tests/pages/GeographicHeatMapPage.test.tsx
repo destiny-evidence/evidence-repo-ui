@@ -342,6 +342,16 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
+  test("ends the filter search and starts afresh when the map's URL changes", () => {
+    const { rerender } = renderAt("?q=heat");
+    searchFilters("second");
+    mockUseUrlParams.mockReturnValue("?q=heat&concept=level%3Asecondary");
+    rerender(<GeographicHeatMapPage />);
+    searchFilters("prim");
+    expect(events("Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(events("Search Started")).toHaveLength(2);
+  });
+
   test("forgets a value picked through the filter search once the panel is reset", () => {
     renderAt("?q=heat");
     searchFilters("second");

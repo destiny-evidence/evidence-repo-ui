@@ -1532,6 +1532,17 @@ describe("VisualisePage analytics", () => {
     expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
+  test("ends the filter search and starts afresh when the map's URL changes", () => {
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    const { rerender } = render(<VisualisePage />);
+    searchFilters("second");
+    mockUseUrlParams.mockReturnValue("?q=yyy&row=scheme%3Alevel&column=scheme%3Atheme");
+    rerender(<VisualisePage />);
+    searchFilters("prim");
+    expect(mapEvents("Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(mapEvents("Search Started")).toHaveLength(2);
+  });
+
   test("forgets a value picked through the filter search once the panel is reset", () => {
     mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
     render(<VisualisePage />);
