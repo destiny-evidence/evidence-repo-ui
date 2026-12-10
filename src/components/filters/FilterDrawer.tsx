@@ -68,6 +68,7 @@ function FilterDrawerPanel({
       onCancel();
       return;
     }
+    searchPicks.reportApplied(filters);
     onApply(filters, q);
   }
 

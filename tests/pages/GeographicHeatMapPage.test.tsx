@@ -331,6 +331,17 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
+  test("reports a value picked through the filter search when its keyword search applies", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    renderAt("?q=heat");
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
   test("forgets a value picked through the filter search once the panel is reset", () => {
     renderAt("?q=heat");
     searchFilters("second");

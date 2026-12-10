@@ -1520,6 +1520,18 @@ describe("VisualisePage analytics", () => {
     expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
+  test("reports a value picked through the filter search when its keyword search applies", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("qqq");
+    fireEvent.click(keywordSearchButton("qqq"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
   test("forgets a value picked through the filter search once the panel is reset", () => {
     mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
     render(<VisualisePage />);

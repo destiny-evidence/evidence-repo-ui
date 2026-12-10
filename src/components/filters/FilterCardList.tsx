@@ -172,7 +172,6 @@ export function FilterCardList({
       return;
     }
     const apply = () => {
-      searchPicks.reportApplied(filters);
       latestOnSearchText.current(text, filters);
       clearQuery();
     };

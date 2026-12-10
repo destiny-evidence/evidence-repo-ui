@@ -1352,6 +1352,24 @@ describe("FilterDrawer search", () => {
       expect(appliedPicks()).toEqual([]);
     });
 
+    test("reports no picks when a keyword search changes nothing and the drawer cancels", () => {
+      setCounts({ concepts: new Map([[URI_JOURNAL, 4]]) });
+      const onCancel = vi.fn();
+      renderDrawer({
+        schemes: [DOCUMENT_TYPE_SCHEME],
+        appliedConceptFilters: [[URI_JOURNAL]],
+        params: makeSearchParams({ q: "phonics" }),
+        onCancel,
+      });
+      searchFilters("journal");
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      searchFilters("phonics");
+      fireEvent.click(keywordSearchButton("phonics"));
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(appliedPicks()).toEqual([]);
+    });
+
     test("records the picks a keyword search applies", () => {
       setCounts({ concepts: new Map([[URI_SCHOOL_FEES, 3]]) });
       renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });

@@ -281,7 +281,10 @@ function MapFilterPanelInner({
           analyticsCategory={category}
           searchPicks={searchPicks}
           showCountryDerivedFilters={showCountryDerivedFilters}
-          onSearchText={(q, filters) => onApply(filters, q)}
+          onSearchText={(q, filters) => {
+            searchPicks.reportApplied(filters);
+            onApply(filters, q);
+          }}
           // Null when applying would change nothing but add a history entry.
           countSearchText={(q, filters) =>
             q === params.q && !draft.dirty ? null : countMatches(q, filters)
@@ -376,7 +379,10 @@ function MapConfigPanelInner({
             analyticsCategory="EvidenceMap"
             searchPicks={searchPicks}
             showCountryDerivedFilters={showCountryDerivedFilters}
-            onSearchText={(q, filters) => onApply({ axes: draftAxes, filters, q })}
+            onSearchText={(q, filters) => {
+              searchPicks.reportApplied(filters);
+              onApply({ axes: draftAxes, filters, q });
+            }}
             // Null when applying would change nothing but add a history entry.
             countSearchText={(q, filters) =>
               q === params.q && !pending ? null : countMatches(q, filters)
