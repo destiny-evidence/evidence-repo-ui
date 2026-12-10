@@ -116,11 +116,11 @@ export function FilterCardList({
   latestOnSearchText.current = onSearchText;
   const term = normaliseForSearch(query).trim();
   const searching = term !== "";
-  // Once per mount: the drawer mounts the list on each opening, a map panel
-  // whenever the map's URL changes.
+  // Once per mount: hosts mount the list afresh on each drawer opening and
+  // whenever the page's URL changes, which also empties the search box.
   const searchStarted = useRef(false);
   // The search showing, recorded once when it ends: the box is cleared, or the
-  // drawer closes or the map panel starts afresh.
+  // list is replaced (the drawer closes, or the page's URL changes).
   const openSearch = useRef<string | null>(null);
   const endSearch = () => {
     if (openSearch.current === null) return;
