@@ -298,9 +298,9 @@ describe("GeographicHeatMapPage", () => {
       "zzz",
       expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
-    expect(events("Keyword Search From No Filter Search Matches").map((e) => e[3])).toEqual([
-      "zzz",
-    ]);
+    expect(
+      events("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["zzz", 3]]);
     expect(events("Search Changed").map((e) => e[3])).toEqual(["updated"]);
   });
 
@@ -321,6 +321,11 @@ describe("GeographicHeatMapPage", () => {
       ),
     );
     expect(events("Search Changed")).toEqual([]);
+    // Nothing would change on the first click, so nothing was counted.
+    expect(events("Keyword Search From No Filter Search Matches").map((e) => e[4])).toEqual([
+      undefined,
+      3,
+    ]);
   });
 
   test("reports a value picked through the filter search when the panel applies it", () => {

@@ -1476,18 +1476,39 @@ describe("VisualisePage analytics", () => {
     window._paq = undefined;
   });
 
-  test("files the filter search's events under the evidence map", () => {
+  test("files the filter search's events under the evidence map, with the keyword's result count", async () => {
     mockSearchReferences.mockResolvedValue({ total: { count: 0, is_lower_bound: false } });
     render(<VisualisePage />);
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
+    await screen.findByText(/match “zzz” with these filters/);
     expect([
       ...mapEvents("Filter Search Started"),
       ...mapEvents("Keyword Search From No Filter Search Matches"),
     ]).toEqual([
       ["trackEvent", "EvidenceMap", "Filter Search Started", undefined, undefined],
-      ["trackEvent", "EvidenceMap", "Keyword Search From No Filter Search Matches", "zzz", undefined],
+      ["trackEvent", "EvidenceMap", "Keyword Search From No Filter Search Matches", "zzz", 0],
     ]);
+  });
+
+  test("reports a keyword search whose check fails once, with no count", async () => {
+    mockSearchReferences.mockRejectedValue(new Error("down"));
+    render(<VisualisePage />);
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await screen.findByText("Couldn’t check the search. Try again.");
+    expect(
+      mapEvents("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["zzz", undefined]]);
+  });
+
+  test("reports a keyword search refused before counting, with no count", () => {
+    render(<VisualisePage />);
+    searchFilters("HIV/AIDS");
+    fireEvent.click(keywordSearchButton("HIV/AIDS"));
+    expect(
+      mapEvents("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["HIV/AIDS", undefined]]);
   });
 
   test("the panel keeps the map's keyword, and reports a search change only for a new one", async () => {

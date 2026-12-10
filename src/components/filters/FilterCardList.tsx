@@ -163,14 +163,24 @@ export function FilterCardList({
 
   function searchText(filters: AppliedFilters) {
     const text = query.trim();
+    // One event per click, carrying the result count when a check gets one.
+    const report = (value?: number) =>
+      track({
+        category: analyticsCategory,
+        action: "Keyword Search From No Filter Search Matches",
+        name: text,
+        value,
+      });
     // Only where the host counts first; Search hands the text to its search
     // bar, which explains a rejection itself.
     const textIssue = countSearchText ? findQueryIssue(text) : null;
     if (textIssue) {
+      report();
       setIssue(textIssue);
       return;
     }
     const count = countSearchText?.(text, filters);
+    if (!count) report();
     if (count === null) {
       clearQuery();
       return;
@@ -179,8 +189,19 @@ export function FilterCardList({
       latestOnSearchText.current(text, filters);
       clearQuery();
     };
-    if (count) void check.whenResults(count, apply);
-    else apply();
+    if (count) {
+      const reported = count.then(
+        (total) => {
+          report(total);
+          return total;
+        },
+        (error: unknown) => {
+          report();
+          throw error;
+        },
+      );
+      void check.whenResults(reported, apply);
+    } else apply();
   }
 
   const cards = items.map((item) => {
@@ -270,11 +291,6 @@ export function FilterCardList({
               class="filter-actions__btn filter-actions__btn--reset"
               disabled={applied === null || check.status === "checking"}
               onClick={() => {
-                track({
-                  category: analyticsCategory,
-                  action: "Keyword Search From No Filter Search Matches",
-                  name: query.trim(),
-                });
                 if (applied) searchText(applied);
               }}
             >

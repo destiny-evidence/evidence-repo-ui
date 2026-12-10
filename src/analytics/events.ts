@@ -27,10 +27,12 @@ export type AnalyticsEvent =
   // the first filter search term typed in each opening of the drawer or map panel
   | { category: FilterListCategory; action: "Filter Search Started" }
   // name: the text typed — its no-match "Search titles and abstracts" button, applied or not
+  // value: on the maps, the result count their check found
   | {
       category: FilterListCategory;
       action: "Keyword Search From No Filter Search Matches";
       name: string;
+      value?: number;
     }
   // name: the last text typed in a filter search, once it is cleared or its panel closes
   | { category: FilterListCategory; action: "Filter Search Performed"; name: string }
