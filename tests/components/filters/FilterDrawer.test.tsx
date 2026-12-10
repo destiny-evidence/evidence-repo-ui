@@ -1219,7 +1219,7 @@ describe("FilterDrawer search", () => {
       window._paq = undefined;
     });
 
-    test("records each filter search that starts, and each click on its keyword search", () => {
+    test("records the first filter search of an opening, and each click on its keyword search", () => {
       renderDrawer();
       searchFilters("^");
       searchFilters("j");
@@ -1229,9 +1229,19 @@ describe("FilterDrawer search", () => {
       fireEvent.click(keywordSearchButton("zzz"));
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
         ["trackEvent", "Filters", "Search Started", undefined, undefined],
-        ["trackEvent", "Filters", "Search Started", undefined, undefined],
         ["trackEvent", "Filters", "Keyword Search From No Search Matches", "zzz", undefined],
       ]);
+    });
+
+    test("records a search started again after the drawer reopens", () => {
+      const { rerender } = renderDrawer();
+      searchFilters("journal");
+      rerender({ open: false });
+      rerender({ open: true });
+      searchFilters("journal");
+      expect(
+        (window._paq ?? []).filter((e) => e[2] === "Search Started"),
+      ).toHaveLength(2);
     });
   });
 

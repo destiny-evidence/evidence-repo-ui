@@ -111,10 +111,14 @@ export function FilterCardList({
   latestOnSearchText.current = onSearchText;
   const term = normaliseForSearch(query).trim();
   const searching = term !== "";
+  // Once per mount: the drawer mounts the list on each opening, a map panel
+  // whenever the map's URL changes.
+  const searchStarted = useRef(false);
 
   const changeQuery = (next: string) => {
     const nextTerm = normaliseForSearch(next).trim();
-    if (!searching && nextTerm !== "") {
+    if (!searchStarted.current && nextTerm !== "") {
+      searchStarted.current = true;
       track({ category: analyticsCategory, action: "Search Started" });
     }
     setQuery(next);

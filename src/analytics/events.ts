@@ -24,7 +24,7 @@ export type AnalyticsEvent =
   // name: category (concept-scheme uri | country | year-range); one per active category
   | { category: "Filters"; action: "Category Applied"; name: string }
   | { category: "Filters"; action: "Reset All" }
-  // the filter search going from empty to a term
+  // the first filter search term typed in each opening of the drawer or map panel
   | { category: FilterListCategory; action: "Search Started" }
   // name: the text typed — its no-match "Search titles and abstracts" button, applied or not
   | {
