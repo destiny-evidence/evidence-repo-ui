@@ -28,6 +28,7 @@ export const OUTCOME_SCHEME_FIXTURE: ConceptScheme = {
           label: "Education Finance",
           definition:
             "Outcomes covering the funding mechanisms that determine access to education.",
+          altLabels: ["education financing"],
         },
         {
           uri: URI_ENROLMENT,
@@ -42,6 +43,7 @@ export const OUTCOME_SCHEME_FIXTURE: ConceptScheme = {
     {
       uri: URI_RETURNS,
       label: "Returns to Education",
+      altLabels: ["wage gains"],
     },
   ],
 };

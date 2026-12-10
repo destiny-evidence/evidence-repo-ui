@@ -40,6 +40,7 @@ interface FilterOptionRowProps {
   label: string;
   labelTooltip?: string;
   highlight?: string;
+  altLabel?: string;
   count: number | undefined;
   countTooltip?: string;
   countsLoading: boolean;
@@ -55,6 +56,7 @@ export function FilterOptionRow({
   label,
   labelTooltip,
   highlight,
+  altLabel,
   count,
   countTooltip,
   countsLoading,
@@ -80,6 +82,11 @@ export function FilterOptionRow({
       <MatchedText text={label} term={highlight} />
     </span>
   );
+  const named = labelTooltip ? (
+    <Tooltip text={labelTooltip}>{labelNode}</Tooltip>
+  ) : (
+    labelNode
+  );
   const countNode = count !== undefined && count > 0 && (
     <span
       class={`filter-options__count${countsLoading ? " is-updating" : ""}${
@@ -101,10 +108,13 @@ export function FilterOptionRow({
         disabled={isEmpty}
         onChange={onToggle}
       />
-      {labelTooltip ? (
-        <Tooltip text={labelTooltip}>{labelNode}</Tooltip>
+      {altLabel ? (
+        // One flex item, so the bracket wraps with the name.
+        <span>
+          {named} (Alt Label: <MatchedText text={altLabel} term={highlight} />)
+        </span>
       ) : (
-        labelNode
+        named
       )}
       {countNode && (
         <span class="filter-options__count-slot">

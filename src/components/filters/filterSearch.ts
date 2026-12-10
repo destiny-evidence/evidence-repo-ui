@@ -58,6 +58,16 @@ export function normaliseForSearch(text: string): string {
     .toLowerCase();
 }
 
+function contains(text: string, term: string): boolean {
+  return normaliseForSearch(text).includes(term);
+}
+
+/** The first alternate label containing `term`, when the name itself does not. */
+export function altLabelMatch(value: Concept, term: string): string | undefined {
+  if (contains(value.label, term)) return undefined;
+  return value.altLabels?.find((alt) => contains(alt, term));
+}
+
 /**
  * Match one card against a normalised, trimmed term, or null. Value matches
  * decide what the card shows; a title-only match shows every value.
@@ -67,7 +77,6 @@ export function matchFilter(
   values: readonly Concept[],
   term: string,
 ): FilterMatch | null {
-  const contains = (text: string) => normaliseForSearch(text).includes(term);
   const shown = new Set<string>();
   const expanded = new Set<string>();
   let hits = 0;
@@ -78,7 +87,7 @@ export function matchFilter(
   };
   const visit = (level: readonly Concept[], ancestors: readonly string[]) => {
     for (const value of level) {
-      if (contains(value.label) || value.altLabels?.some(contains)) {
+      if (contains(value.label, term) || value.altLabels?.some((alt) => contains(alt, term))) {
         hits++;
         for (const uri of ancestors) shown.add(uri);
         for (const uri of [...ancestors, value.uri]) expanded.add(uri);
@@ -89,7 +98,7 @@ export function matchFilter(
   };
   visit(values, []);
 
-  const titleHit = contains(title);
+  const titleHit = contains(title, term);
   if (hits > 0) return { term, titleHit, hits, shown, expanded };
   return titleHit ? { term, titleHit, hits, shown: null, expanded } : null;
 }

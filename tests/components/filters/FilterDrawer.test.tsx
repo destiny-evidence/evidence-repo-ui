@@ -1085,6 +1085,24 @@ describe("FilterDrawer search", () => {
     expect(marks()).toEqual(["Low", "Low"]);
   });
 
+  test("shows the alternate label a value was found by, marked, unless its name matches too", () => {
+    const { container } = renderDrawer();
+    searchFilters("wage");
+    const row = screen
+      .getByLabelText(/^Returns to Education \(Alt Label: wage gains\)/)
+      .closest("label");
+    // The name alone carries the definition's tooltip.
+    expect(row?.querySelector(".filter-options__label")).toHaveTextContent(
+      /^Returns to Education$/,
+    );
+    expect(
+      Array.from(container.querySelectorAll(".filter-card:not([hidden]) mark"), (m) => m.textContent),
+    ).toEqual(["wage"]);
+    searchFilters("financ");
+    expect(screen.getByLabelText(/^Education Finance/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Education Finance \(/)).toBeNull();
+  });
+
   test("with nothing matching, shows all filters again on request, ticks kept", () => {
     const { container } = renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
     fireEvent.click(screen.getByLabelText(/^Low income/));

@@ -12,7 +12,7 @@ import type {
   ConceptScheme,
 } from "@/services/vocabulary/vocabularyService";
 import { FilterOptionRow, resolveCount, useEverSelected } from "./FilterOptions";
-import { narrow, type FilterMatch } from "./filterSearch";
+import { altLabelMatch, narrow, type FilterMatch } from "./filterSearch";
 import "./ConceptSchemeFilter.css";
 
 interface ConceptSchemeFilterProps {
@@ -81,6 +81,7 @@ function ConceptItem({
       label={concept.label}
       labelTooltip={concept.definition || undefined}
       highlight={search?.term}
+      altLabel={search ? altLabelMatch(concept, search.term) : undefined}
       count={resolveCount(counts, concept.uri)}
       countTooltip={countTooltip}
       countsLoading={countsLoading}
