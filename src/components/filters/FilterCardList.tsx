@@ -2,7 +2,7 @@ import type { ComponentChildren, ComponentProps } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
-import { FILTER_SEARCH_EVENTS, type FilterListCategory } from "@/analytics/events";
+import type { FilterListCategory } from "@/analytics/events";
 import {
   CHECK_FAILED_MESSAGE,
   CHECKING_LABEL,
@@ -115,7 +115,7 @@ export function FilterCardList({
   const changeQuery = (next: string) => {
     const nextTerm = normaliseForSearch(next).trim();
     if (!searching && nextTerm !== "") {
-      track(FILTER_SEARCH_EVENTS[analyticsCategory].started);
+      track({ category: analyticsCategory, action: "Search Started" });
     }
     setQuery(next);
     if (nextTerm !== term) setToggled(new Map());
@@ -235,7 +235,8 @@ export function FilterCardList({
               disabled={applied === null || check.status === "checking"}
               onClick={() => {
                 track({
-                  ...FILTER_SEARCH_EVENTS[analyticsCategory].titlesClicked,
+                  category: analyticsCategory,
+                  action: "Keyword Search From No Search Matches",
                   name: query.trim(),
                 });
                 if (applied) searchText(applied);

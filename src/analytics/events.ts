@@ -8,37 +8,6 @@ export type MapCategory = "EvidenceMap" | "GeographicHeatMap";
 // A filter list reports under its host's category: the drawer's or the map's.
 export type FilterListCategory = "Filters" | MapCategory;
 
-// Named apart per surface, since Event Actions groups an action across categories.
-// `started`: empty to a term; `titlesClicked`: the no-match "Search titles and
-// abstracts" button, applied or not, named with the text typed.
-export const FILTER_SEARCH_EVENTS = {
-  Filters: {
-    started: { category: "Filters", action: "Filter Search Started" },
-    titlesClicked: {
-      category: "Filters",
-      action: "Filter Search Titles and Abstracts Clicked",
-    },
-  },
-  EvidenceMap: {
-    started: { category: "EvidenceMap", action: "Map Filter Search Started" },
-    titlesClicked: {
-      category: "EvidenceMap",
-      action: "Map Filter Search Titles and Abstracts Clicked",
-    },
-  },
-  GeographicHeatMap: {
-    started: { category: "GeographicHeatMap", action: "Heat Map Filter Search Started" },
-    titlesClicked: {
-      category: "GeographicHeatMap",
-      action: "Heat Map Filter Search Titles and Abstracts Clicked",
-    },
-  },
-} as const;
-type FilterSearchEvents = (typeof FILTER_SEARCH_EVENTS)[FilterListCategory];
-type FilterSearchEvent =
-  | FilterSearchEvents["started"]
-  | (FilterSearchEvents["titlesClicked"] & { name: string });
-
 export type AnalyticsEvent =
   // name: sort key (relevance | newest | oldest)
   | { category: "Search"; action: "Sort Changed"; name: string }
@@ -55,7 +24,14 @@ export type AnalyticsEvent =
   // name: category (concept-scheme uri | country | year-range); one per active category
   | { category: "Filters"; action: "Category Applied"; name: string }
   | { category: "Filters"; action: "Reset All" }
-  | FilterSearchEvent
+  // the filter search going from empty to a term
+  | { category: FilterListCategory; action: "Search Started" }
+  // name: the text typed — its no-match "Search titles and abstracts" button, applied or not
+  | {
+      category: FilterListCategory;
+      action: "Keyword Search From No Search Matches";
+      name: string;
+    }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
   // looked at, not what gets chosen.
   | { category: "EvidenceMap"; action: "Map Viewed"; name: string }
