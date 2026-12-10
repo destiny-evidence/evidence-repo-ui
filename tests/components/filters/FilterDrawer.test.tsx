@@ -1281,6 +1281,13 @@ describe("FilterDrawer search", () => {
       expect(performed()).toEqual(["journal", "outcome"]);
     });
 
+    test("names a search deleted letter by letter by what was typed, not what was left", () => {
+      renderDrawer();
+      for (const text of ["f", "fe", "fee", "fees", "fee", "fe", "f", ""]) searchFilters(text);
+      for (const text of ["r", "re", "reg", "re", "rev", "re", "r", ""]) searchFilters(text);
+      expect(performed()).toEqual(["fees", "rev"]);
+    });
+
     test("records a keyword search that closes the drawer as one filter search", () => {
       function ClosesOnApply() {
         const [open, setOpen] = useState(true);

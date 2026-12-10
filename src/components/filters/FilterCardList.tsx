@@ -122,7 +122,6 @@ export function FilterCardList({
   // The search showing, recorded once when it ends: the box is cleared, or the
   // drawer closes or the map panel starts afresh.
   const openSearch = useRef<string | null>(null);
-  openSearch.current = searching ? query.trim() : null;
   const endSearch = () => {
     if (openSearch.current === null) return;
     track({ category: analyticsCategory, action: "Search Performed", name: openSearch.current });
@@ -136,7 +135,10 @@ export function FilterCardList({
       searchStarted.current = true;
       track({ category: analyticsCategory, action: "Search Started" });
     }
+    const text = next.trim();
     if (nextTerm === "") endSearch();
+    // Deleting is not typing: a search backspaced away keeps the term it reached.
+    else if (!query.trim().startsWith(text)) openSearch.current = text;
     setQuery(next);
     if (nextTerm !== term) setToggled(new Map());
   };
