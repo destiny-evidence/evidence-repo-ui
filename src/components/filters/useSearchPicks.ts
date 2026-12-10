@@ -30,7 +30,7 @@ export function useSearchPicks(category: FilterListCategory): SearchPicks {
         ...filters.wbIncomeGroupIds,
       ]);
       for (const [id, name] of picks.current) {
-        if (applied.has(id)) track({ category, action: "Search Results Applied", name });
+        if (applied.has(id)) track({ category, action: "Filter Search Results Applied", name });
       }
     },
   };

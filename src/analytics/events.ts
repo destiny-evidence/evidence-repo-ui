@@ -25,19 +25,19 @@ export type AnalyticsEvent =
   | { category: "Filters"; action: "Category Applied"; name: string }
   | { category: "Filters"; action: "Reset All" }
   // the first filter search term typed in each opening of the drawer or map panel
-  | { category: FilterListCategory; action: "Search Started" }
+  | { category: FilterListCategory; action: "Filter Search Started" }
   // name: the text typed — its no-match "Search titles and abstracts" button, applied or not
   | {
       category: FilterListCategory;
-      action: "Keyword Search From No Search Matches";
+      action: "Keyword Search From No Filter Search Matches";
       name: string;
     }
   // name: the last text typed in a filter search, once it is cleared or its panel closes
-  | { category: FilterListCategory; action: "Search Performed"; name: string }
+  | { category: FilterListCategory; action: "Filter Search Performed"; name: string }
   // name: a value ticked during a filter search, as Applied names it; one per such value applied
-  | { category: FilterListCategory; action: "Search Results Applied"; name: string }
+  | { category: FilterListCategory; action: "Filter Search Results Applied"; name: string }
   // name: a value ticked while a filter search shows, as Applied names it; ticks only
-  | { category: FilterListCategory; action: "Search Results Clicked"; name: string }
+  | { category: FilterListCategory; action: "Filter Search Results Clicked"; name: string }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
   // looked at, not what gets chosen.
   | { category: "EvidenceMap"; action: "Map Viewed"; name: string }

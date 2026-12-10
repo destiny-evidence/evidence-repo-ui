@@ -124,7 +124,11 @@ export function FilterCardList({
   const openSearch = useRef<string | null>(null);
   const endSearch = () => {
     if (openSearch.current === null) return;
-    track({ category: analyticsCategory, action: "Search Performed", name: openSearch.current });
+    track({
+      category: analyticsCategory,
+      action: "Filter Search Performed",
+      name: openSearch.current,
+    });
     openSearch.current = null;
   };
   useEffect(() => endSearch, []);
@@ -133,7 +137,7 @@ export function FilterCardList({
     const nextTerm = normaliseForSearch(next).trim();
     if (!searchStarted.current && nextTerm !== "") {
       searchStarted.current = true;
-      track({ category: analyticsCategory, action: "Search Started" });
+      track({ category: analyticsCategory, action: "Filter Search Started" });
     }
     const text = next.trim();
     if (nextTerm === "") endSearch();
@@ -148,7 +152,7 @@ export function FilterCardList({
     for (const id of after) {
       if (before.has(id)) continue;
       const picked = name(id);
-      track({ category: analyticsCategory, action: "Search Results Clicked", name: picked });
+      track({ category: analyticsCategory, action: "Filter Search Results Clicked", name: picked });
       searchPicks.record(id, picked);
     }
   };
@@ -268,7 +272,7 @@ export function FilterCardList({
               onClick={() => {
                 track({
                   category: analyticsCategory,
-                  action: "Keyword Search From No Search Matches",
+                  action: "Keyword Search From No Filter Search Matches",
                   name: query.trim(),
                 });
                 if (applied) searchText(applied);

@@ -1231,10 +1231,10 @@ describe("FilterDrawer search", () => {
       searchFilters("zzz");
       fireEvent.click(keywordSearchButton("zzz"));
       expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
-        ["trackEvent", "Filters", "Search Started", undefined, undefined],
-        ["trackEvent", "Filters", "Search Performed", "journal", undefined],
-        ["trackEvent", "Filters", "Keyword Search From No Search Matches", "zzz", undefined],
-        ["trackEvent", "Filters", "Search Performed", "zzz", undefined],
+        ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
+        ["trackEvent", "Filters", "Filter Search Performed", "journal", undefined],
+        ["trackEvent", "Filters", "Keyword Search From No Filter Search Matches", "zzz", undefined],
+        ["trackEvent", "Filters", "Filter Search Performed", "zzz", undefined],
       ]);
     });
 
@@ -1256,7 +1256,7 @@ describe("FilterDrawer search", () => {
       fireEvent.click(screen.getByLabelText(/^Low income/));
       expect(
         (window._paq ?? [])
-          .filter((e) => e[2] === "Search Results Clicked")
+          .filter((e) => e[2] === "Filter Search Results Clicked")
           .map((e) => [e[1], e[3]]),
       ).toEqual([
         ["Filters", "Access to Education > Education Finance > School Fees"],
@@ -1267,7 +1267,7 @@ describe("FilterDrawer search", () => {
     });
 
     const performed = () =>
-      (window._paq ?? []).filter((e) => e[2] === "Search Performed").map((e) => e[3]);
+      (window._paq ?? []).filter((e) => e[2] === "Filter Search Performed").map((e) => e[3]);
 
     test("records each filter search when it ends, named with the last thing typed", () => {
       const { rerender } = renderDrawer();
@@ -1301,7 +1301,7 @@ describe("FilterDrawer search", () => {
 
     const appliedPicks = () =>
       (window._paq ?? [])
-        .filter((e) => e[2] === "Search Results Applied")
+        .filter((e) => e[2] === "Filter Search Results Applied")
         .map((e) => [e[1], e[3]]);
 
     test("records each value picked through a filter search when Show results applies it", () => {
@@ -1389,7 +1389,7 @@ describe("FilterDrawer search", () => {
       rerender({ open: true });
       searchFilters("journal");
       expect(
-        (window._paq ?? []).filter((e) => e[2] === "Search Started"),
+        (window._paq ?? []).filter((e) => e[2] === "Filter Search Started"),
       ).toHaveLength(2);
     });
   });

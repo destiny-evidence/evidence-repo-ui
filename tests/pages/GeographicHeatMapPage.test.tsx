@@ -298,7 +298,7 @@ describe("GeographicHeatMapPage", () => {
       "zzz",
       expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
     );
-    expect(events("Keyword Search From No Search Matches").map((e) => e[3])).toEqual([
+    expect(events("Keyword Search From No Filter Search Matches").map((e) => e[3])).toEqual([
       "zzz",
     ]);
     expect(events("Search Changed").map((e) => e[3])).toEqual(["updated"]);
@@ -328,7 +328,7 @@ describe("GeographicHeatMapPage", () => {
     searchFilters("second");
     fireEvent.click(screen.getByLabelText(/^Secondary/));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
-    expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+    expect(events("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
   test("reports a value picked through the filter search when its keyword search applies", async () => {
@@ -339,7 +339,7 @@ describe("GeographicHeatMapPage", () => {
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
-    expect(events("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+    expect(events("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
   test("ends the filter search and starts afresh when the map's URL changes", () => {
@@ -348,8 +348,8 @@ describe("GeographicHeatMapPage", () => {
     mockUseUrlParams.mockReturnValue("?q=heat&concept=level%3Asecondary");
     rerender(<GeographicHeatMapPage />);
     searchFilters("prim");
-    expect(events("Search Performed").map((e) => e[3])).toEqual(["second"]);
-    expect(events("Search Started")).toHaveLength(2);
+    expect(events("Filter Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(events("Filter Search Started")).toHaveLength(2);
   });
 
   test("forgets a value picked through the filter search once the panel is reset", () => {
@@ -360,7 +360,7 @@ describe("GeographicHeatMapPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     fireEvent.click(screen.getByLabelText(/^Secondary/));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
-    expect(events("Search Results Applied")).toEqual([]);
+    expect(events("Filter Search Results Applied")).toEqual([]);
   });
 
   test("applying the panel's filters puts them in the heat map URL", () => {

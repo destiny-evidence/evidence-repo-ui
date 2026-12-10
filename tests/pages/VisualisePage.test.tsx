@@ -1482,11 +1482,11 @@ describe("VisualisePage analytics", () => {
     searchFilters("zzz");
     fireEvent.click(keywordSearchButton("zzz"));
     expect([
-      ...mapEvents("Search Started"),
-      ...mapEvents("Keyword Search From No Search Matches"),
+      ...mapEvents("Filter Search Started"),
+      ...mapEvents("Keyword Search From No Filter Search Matches"),
     ]).toEqual([
-      ["trackEvent", "EvidenceMap", "Search Started", undefined, undefined],
-      ["trackEvent", "EvidenceMap", "Keyword Search From No Search Matches", "zzz", undefined],
+      ["trackEvent", "EvidenceMap", "Filter Search Started", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Keyword Search From No Filter Search Matches", "zzz", undefined],
     ]);
   });
 
@@ -1517,7 +1517,7 @@ describe("VisualisePage analytics", () => {
     searchFilters("second");
     fireEvent.click(screen.getByLabelText(/^Secondary/));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
-    expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+    expect(mapEvents("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
   test("reports a value picked through the filter search when its keyword search applies", async () => {
@@ -1529,7 +1529,7 @@ describe("VisualisePage analytics", () => {
     searchFilters("qqq");
     fireEvent.click(keywordSearchButton("qqq"));
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
-    expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+    expect(mapEvents("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
   test("ends the filter search and starts afresh when the map's URL changes", () => {
@@ -1539,8 +1539,8 @@ describe("VisualisePage analytics", () => {
     mockUseUrlParams.mockReturnValue("?q=yyy&row=scheme%3Alevel&column=scheme%3Atheme");
     rerender(<VisualisePage />);
     searchFilters("prim");
-    expect(mapEvents("Search Performed").map((e) => e[3])).toEqual(["second"]);
-    expect(mapEvents("Search Started")).toHaveLength(2);
+    expect(mapEvents("Filter Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(mapEvents("Filter Search Started")).toHaveLength(2);
   });
 
   test("forgets a value picked through the filter search once the panel is reset", () => {
@@ -1552,7 +1552,7 @@ describe("VisualisePage analytics", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
     fireEvent.click(screen.getByLabelText(/^Secondary/));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
-    expect(mapEvents("Search Results Applied")).toEqual([]);
+    expect(mapEvents("Filter Search Results Applied")).toEqual([]);
   });
 
   function mapEvents(action?: string) {
