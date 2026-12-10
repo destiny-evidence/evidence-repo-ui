@@ -143,6 +143,7 @@ export function FilterCardList({
     if (nextTerm !== term) setToggled(new Map());
   };
   const recordTicks: RecordTicks = (before, after, name) => {
+    for (const id of before) if (!after.has(id)) searchPicks.forget(id);
     if (!searching) return;
     for (const id of after) {
       if (before.has(id)) continue;

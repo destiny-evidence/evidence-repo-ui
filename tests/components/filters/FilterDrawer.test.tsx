@@ -1331,6 +1331,27 @@ describe("FilterDrawer search", () => {
       ]);
     });
 
+    test("forgets a pick that is unticked or reset before it is applied", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3]]),
+        countries: new Map([["DE", 230]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("");
+      fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      expect(appliedPicks()).toEqual([]);
+    });
+
     test("records the picks a keyword search applies", () => {
       setCounts({ concepts: new Map([[URI_SCHOOL_FEES, 3]]) });
       renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });

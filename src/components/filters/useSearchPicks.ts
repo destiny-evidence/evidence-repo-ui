@@ -5,6 +5,8 @@ import type { AppliedFilters } from "./useFilterDraft";
 
 export interface SearchPicks {
   record: (id: string, name: string) => void;
+  forget: (id: string) => void;
+  clear: () => void;
   reportApplied: (filters: AppliedFilters) => void;
 }
 
@@ -14,6 +16,12 @@ export function useSearchPicks(category: FilterListCategory): SearchPicks {
   return {
     record: (id, name) => {
       picks.current.set(id, name);
+    },
+    forget: (id) => {
+      picks.current.delete(id);
+    },
+    clear: () => {
+      picks.current.clear();
     },
     reportApplied: (filters) => {
       const applied = new Set([

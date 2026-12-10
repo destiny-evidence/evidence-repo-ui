@@ -97,6 +97,7 @@ function FilterDrawerPanel({
         <FilterActions
           onReset={() => {
             track({ category: "Filters", action: "Reset All" });
+            searchPicks.clear();
             draft.reset();
           }}
           onApply={handleApply}

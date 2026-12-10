@@ -1520,6 +1520,18 @@ describe("VisualisePage analytics", () => {
     expect(mapEvents("Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
   });
 
+  test("forgets a value picked through the filter search once the panel is reset", () => {
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("");
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mapEvents("Search Results Applied")).toEqual([]);
+  });
+
   function mapEvents(action?: string) {
     return (window._paq ?? []).filter(
       (e) =>

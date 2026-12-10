@@ -262,6 +262,7 @@ function MapFilterPanelInner({
 
   function handleReset() {
     track({ category, action: "Reset All", name: "panel" });
+    searchPicks.clear();
     draft.reset();
   }
 
@@ -332,15 +333,16 @@ function MapConfigPanelInner({
   const pending = !axesEqual(draftAxes, appliedAxes) || draft.dirty;
   const canApply = pending && draft.yearValidation.ok;
 
+  const searchPicks = useSearchPicks("EvidenceMap");
+
   function handleReset() {
     // Named apart from the over-filtered banner's one-click reset: this one only
     // clears the draft, so it needn't end in a committed view.
     track({ category: "EvidenceMap", action: "Reset All", name: "panel" });
+    searchPicks.clear();
     setDraftAxes(defaultAxes);
     draft.reset();
   }
-
-  const searchPicks = useSearchPicks("EvidenceMap");
 
   function handleApply() {
     const filters = draft.buildApplied();
