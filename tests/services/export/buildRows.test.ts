@@ -404,6 +404,30 @@ describe("buildFindingRows", () => {
     expect(rows[0]!.intervention_implementationFidelity_supportingText).toBe("p. 4 | p. 5");
   });
 
+  test("lists each coded value once when repeats differ only in supporting text", () => {
+    const findings: Finding[] = [
+      {
+        hasContext: {
+          "@id": "_:ctx",
+          participants: [
+            { codedValue: { "@value": "Teachers" }, supportingText: "p. 1" },
+            { codedValue: { "@value": "Students" }, supportingText: "p. 2" },
+            { codedValue: { "@value": "Students" }, supportingText: "p. 3" },
+            { codedValue: { "@value": "Teachers" }, supportingText: "p. 4" },
+          ],
+          educationLevel: [
+            { codedValue: { "@id": "esea:EducationLevelScheme/Primary" }, supportingText: "p. 5" },
+            { codedValue: { "@id": "esea:EducationLevelScheme/Primary" }, supportingText: "p. 6" },
+          ],
+        },
+      },
+    ];
+    const rows = buildFindingRows("ref-1", findings, [1], VOCAB);
+    expect(rows[0]!.context_participants).toBe("Teachers; Students");
+    expect(rows[0]!.context_educationLevel).toBe("Primary");
+    expect(rows[0]!.context_educationLevel_supportingText).toBe("p. 5 | p. 6");
+  });
+
   test("tolerates a single dict (not array) for multi-valued concept and value columns", () => {
     const findings: Finding[] = [
       {

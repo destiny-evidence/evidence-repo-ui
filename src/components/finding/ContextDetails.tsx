@@ -3,7 +3,7 @@ import { SourceEvidenceToggle } from "./SourceEvidenceToggle";
 import { evidenceFrom } from "@/services/sourceEvidence";
 import { conceptsToTags } from "@/services/conceptLabels";
 import { countryName } from "@/utils/country";
-import type { ContextData } from "@/types/investigation";
+import type { ContextData, StringAnnotation } from "@/types/investigation";
 
 interface ContextDetailsProps {
   context: ContextData;
@@ -20,6 +20,10 @@ function collectEvidence(context: ContextData) {
     ...evidenceFrom("Country", context.countries),
     ...evidenceFrom("Region", context.countryLevel1s),
   ];
+}
+
+function uniqueValues(annotations: StringAnnotation[] | undefined): string[] {
+  return [...new Set(annotations?.map((a) => a.value))];
 }
 
 export function ContextDetails({
@@ -40,7 +44,9 @@ export function ContextDetails({
     broader,
     definitions,
   );
-  const participantTags = context.participants?.map((p) => p.value) ?? [];
+  const participantTags = uniqueValues(context.participants);
+  const countries = uniqueValues(context.countries);
+  const regions = uniqueValues(context.countryLevel1s);
   const evidenceEntries = collectEvidence(context);
 
   return (
@@ -51,16 +57,16 @@ export function ContextDetails({
         {participantTags.length > 0 && (
           <TagGroup label="Participants" tags={participantTags} />
         )}
-        {context.countries && context.countries.length > 0 && (
+        {countries.length > 0 && (
           <div class="lg-field">
             <span class="lg-label">Country</span>
-            <span>{context.countries.map((c) => countryName(c.value)).join(", ")}</span>
+            <span>{countries.map(countryName).join(", ")}</span>
           </div>
         )}
-        {context.countryLevel1s && context.countryLevel1s.length > 0 && (
+        {regions.length > 0 && (
           <div class="lg-field">
             <span class="lg-label">Region</span>
-            <span>{context.countryLevel1s.map((r) => r.value).join(", ")}</span>
+            <span>{regions.join(", ")}</span>
           </div>
         )}
       </div>

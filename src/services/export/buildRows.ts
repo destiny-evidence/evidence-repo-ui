@@ -199,26 +199,27 @@ function supportingText(annotation: unknown): string | null {
 
 /**
  * Join the prefLabels of a list of concept-coded annotations with `; `.
- * Nullish and empty entries are dropped so the output is a clean
- * delimiter-separated string.
+ * Nullish, empty and repeated entries are dropped so the output is a clean
+ * delimiter-separated string; repeats differ only in supporting text, which
+ * has its own column.
  */
 function joinCodedIds(annotations: unknown, vocab: ConceptResolver): string {
-  return ensureArray(annotations)
+  const ids = ensureArray(annotations)
     .map((a) => codedId(a, vocab))
-    .filter((v): v is string | number | boolean => v != null && v !== "")
-    .join("; ");
+    .filter((v): v is string | number | boolean => v != null && v !== "");
+  return [...new Set(ids)].join("; ");
 }
 
 /**
- * Join the `@value`s of a list of scalar-coded annotations with `; `,
- * stringifying numerics. Nullish entries are dropped.
+ * Join the distinct `@value`s of a list of scalar-coded annotations with
+ * `; `, stringifying numerics. Nullish entries are dropped.
  */
 function joinCodedValues(annotations: unknown): string {
-  return ensureArray(annotations)
+  const values = ensureArray(annotations)
     .map((a) => codedValue(a))
     .filter((v): v is string | number | boolean => v != null)
-    .map((v) => String(v))
-    .join("; ");
+    .map((v) => String(v));
+  return [...new Set(values)].join("; ");
 }
 
 /**
