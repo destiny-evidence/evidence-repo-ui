@@ -12,6 +12,7 @@ const context = {
   terms: ["Afghanistan", "Cost-effectiveness"],
   count: { count: 15, is_lower_bound: false },
   countNoun: "references",
+  selection: false,
 };
 
 describe("coverageNoteText", () => {
@@ -108,6 +109,14 @@ describe("buildSummaryPdf", () => {
     );
     expect(pdf).toContain("q=hpv"); // the resolved "this search" link
     expect(pdf).toContain("/Dest"); // inline [n] → claim jumps
+  });
+
+  test("drops the search link when there is no origin URL", async () => {
+    const doc = await buildSummaryPdf(MOCK_SUMMARY, context, null);
+    const pdf = new TextDecoder("latin1").decode(
+      new Uint8Array(doc.output("arraybuffer") as ArrayBuffer),
+    );
+    expect(pdf).not.toContain("/URI");
   });
 
   test("omits record links when the origin URL carries no community slug", async () => {

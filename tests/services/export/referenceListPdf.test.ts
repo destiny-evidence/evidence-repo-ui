@@ -31,6 +31,17 @@ describe("buildReferenceListPdf", () => {
     expect(pdf).toContain("/esea?q=phonics"); // header "this search" link
   });
 
+  test("has no search link without an origin URL (a plain browse)", async () => {
+    const doc = await buildReferenceListPdf(makeInputs(2), {
+      title: "Reference list",
+      originUrl: null,
+    });
+    const pdf = new TextDecoder("latin1").decode(
+      new Uint8Array(doc.output("arraybuffer") as ArrayBuffer),
+    );
+    expect(pdf).not.toContain("/URI");
+  });
+
   test("renders the empty state without throwing", async () => {
     const doc = await buildReferenceListPdf([], { title: "Reference list" });
     expect(doc.getNumberOfPages()).toBe(1);
