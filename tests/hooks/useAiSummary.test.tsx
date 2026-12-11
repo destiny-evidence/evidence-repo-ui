@@ -34,6 +34,7 @@ const input: AiSummaryInput = {
     terms: ["Afghanistan"],
     count: { count: 3, is_lower_bound: false },
     countNoun: "references",
+    selection: false,
   },
   originUrl: "/test-community?q=afghanistan",
 };
