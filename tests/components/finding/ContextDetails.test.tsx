@@ -41,4 +41,42 @@ describe("ContextDetails", () => {
     expect(evidenceLabels).toContain("Region");
     expect(screen.getByText("Study sites were in California")).toBeDefined();
   });
+
+  test("shows each repeated value once and keeps every supporting text", () => {
+    const { container } = renderContext({
+      id: "_:ctx",
+      participants: [
+        { value: "Teachers", supportingText: "Teachers were trained" },
+        { value: "Students", supportingText: "Year 5 pupils" },
+        { value: "Students", supportingText: "Pupils aged 9-10" },
+        { value: "Teachers", supportingText: "Class teachers delivered it" },
+      ],
+      countries: [
+        { value: "GB", supportingText: "Sites in England" },
+        { value: "GB", supportingText: "Sites in Scotland" },
+      ],
+      countryLevel1s: [
+        { value: "England", supportingText: "London schools" },
+        { value: "England", supportingText: "Leeds schools" },
+      ],
+    });
+    const tags = [...container.querySelectorAll(".tag-group__tag")].map(
+      (t) => t.textContent,
+    );
+    expect(tags).toEqual(["Teachers", "Students"]);
+    expect(screen.getByText("United Kingdom")).toBeDefined();
+    expect(screen.getByText("England")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: /Source evidence/ }));
+    for (const text of [
+      "Teachers were trained",
+      "Year 5 pupils",
+      "Pupils aged 9-10",
+      "Class teachers delivered it",
+      "Sites in Scotland",
+      "Leeds schools",
+    ]) {
+      expect(screen.getByText(text)).toBeDefined();
+    }
+  });
 });

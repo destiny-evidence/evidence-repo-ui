@@ -137,4 +137,22 @@ describe("InterventionDetails", () => {
     expect(screen.getByText("Programme A; Programme B")).toBeDefined();
     expect(screen.getByText("Wellcome; Nuffield")).toBeDefined();
   });
+
+  test("shows each repeated value once", () => {
+    renderDetails(
+      makeIntervention({
+        durations: [{ value: 52 }, { value: 52 }],
+        implementationNames: [{ value: "Programme A" }, { value: "Programme A" }],
+        implementationDescriptions: [
+          { value: "Small groups" },
+          { value: "Small groups" },
+        ],
+        funderInterventions: [{ value: "EEF" }, { value: "EEF" }],
+      }),
+    );
+    expect(screen.getByText("52")).toBeDefined();
+    expect(screen.getByText("Programme A")).toBeDefined();
+    expect(screen.getAllByText("Small groups")).toHaveLength(1);
+    expect(screen.getByText("EEF")).toBeDefined();
+  });
 });

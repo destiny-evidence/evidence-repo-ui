@@ -38,4 +38,17 @@ describe("SampleDetails", () => {
     const { container } = renderSample({});
     expect(container.firstChild).toBeNull();
   });
+
+  test("shows each repeated value once", () => {
+    renderSample({
+      sampleSizes: [{ value: 42 }, { value: 42 }],
+      attritions: [{ value: 8 }, { value: 8 }],
+      costs: [{ value: "Reported" }, { value: "Reported" }],
+      groupDifferences: [{ value: "Comparable" }, { value: "Comparable" }],
+    });
+    expect(screen.getByText("42")).toBeDefined();
+    expect(screen.getByText("8")).toBeDefined();
+    expect(screen.getByText("Reported")).toBeDefined();
+    expect(screen.getByText("Comparable")).toBeDefined();
+  });
 });

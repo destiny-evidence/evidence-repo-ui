@@ -6,6 +6,7 @@ import {
 import { LabeledField } from "../common/LabeledField";
 import { conceptsToTags } from "@/services/conceptLabels";
 import { evidenceFrom } from "@/services/sourceEvidence";
+import { uniqueValues } from "@/services/codedValues";
 import type {
   CodedAnnotation,
   InterventionData,
@@ -77,6 +78,12 @@ export function InterventionDetails({
     definitions,
   );
   const evidenceEntries = collectEvidence(intervention);
+  const implementationNames = uniqueValues(intervention.implementationNames);
+  const implementationDescriptions = uniqueValues(
+    intervention.implementationDescriptions,
+  );
+  const funders = uniqueValues(intervention.funderInterventions);
+  const durations = uniqueValues(intervention.durations);
 
   return (
     <>
@@ -110,27 +117,27 @@ export function InterventionDetails({
         </div>
       )}
 
-      {intervention.implementationNames && intervention.implementationNames.length > 0 && (
+      {implementationNames.length > 0 && (
         <LabeledField label="Implementation name">
-          {intervention.implementationNames.map((n) => n.value).join("; ")}
+          {implementationNames.join("; ")}
         </LabeledField>
       )}
 
-      {intervention.implementationDescriptions?.map((d, i) => (
+      {implementationDescriptions.map((d, i) => (
         <LabeledField key={`impl-desc-${i}`} label="Implementation description">
-          {d.value}
+          {d}
         </LabeledField>
       ))}
 
-      {intervention.funderInterventions && intervention.funderInterventions.length > 0 && (
+      {funders.length > 0 && (
         <LabeledField label="Funder">
-          {intervention.funderInterventions.map((f) => f.value).join("; ")}
+          {funders.join("; ")}
         </LabeledField>
       )}
 
-      {intervention.durations && intervention.durations.length > 0 && (
+      {durations.length > 0 && (
         <LabeledField label="Duration">
-          {intervention.durations.map((d) => d.value).join("; ")}
+          {durations.join("; ")}
         </LabeledField>
       )}
 
