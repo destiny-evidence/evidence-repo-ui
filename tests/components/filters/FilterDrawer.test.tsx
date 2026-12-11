@@ -941,7 +941,7 @@ describe("FilterDrawer search", () => {
     expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
     expect(error()).toBeVisible();
     expect(
-      container.querySelector(".filter-card-list__status"),
+      container.querySelector(".filter-list-search__status"),
     ).toHaveTextContent("1 value matches “kenya”");
     searchFilters("year");
     expect(error()).toBeVisible();
@@ -1128,7 +1128,7 @@ describe("FilterDrawer search", () => {
     expect(screen.getByText("Loading country options…")).toBeInTheDocument();
     expect(screen.queryByText("No matching filters.")).toBeNull();
     expect(
-      container.querySelector(".filter-card-list__status"),
+      container.querySelector(".filter-list-search__status"),
     ).toBeEmptyDOMElement();
     setCounts({ countries: new Map([["KE", 12]]) });
     rerender();
@@ -1230,7 +1230,7 @@ describe("FilterDrawer search", () => {
     expect(cardTitles(container)).toHaveLength(5);
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
     expect(
-      container.querySelector(".filter-card-list__status"),
+      container.querySelector(".filter-list-search__status"),
     ).toBeEmptyDOMElement();
   });
 
@@ -1416,7 +1416,7 @@ describe("FilterDrawer search", () => {
 
   test("announces how many filters and values match, and nothing before a search", () => {
     const { container } = renderDrawer();
-    const status = container.querySelector(".filter-card-list__status")!;
+    const status = container.querySelector(".filter-list-search__status")!;
     expect(status).toBeEmptyDOMElement();
     searchFilters("outcome");
     expect(status).toHaveTextContent("1 filter and 1 value match “outcome”");
