@@ -34,7 +34,8 @@ export type AnalyticsEvent =
       name: string;
       value?: number;
     }
-  // name: the last text typed in a filter search, once it is cleared or its panel closes
+  // name: the last text typed in a filter search, once it is cleared, the drawer closes or
+  // the page's URL changes; hiding a map panel keeps the search open
   | { category: FilterListCategory; action: "Filter Search Performed"; name: string }
   // name: a value ticked during a filter search, as Applied names it; one per such value applied
   | { category: FilterListCategory; action: "Filter Search Results Applied"; name: string }
