@@ -2,6 +2,7 @@ import { TagGroup } from "../common/TagGroup";
 import { SourceEvidenceToggle } from "./SourceEvidenceToggle";
 import { evidenceFrom } from "@/services/sourceEvidence";
 import { conceptsToTags } from "@/services/conceptLabels";
+import { uniqueValues } from "@/services/codedValues";
 import type { FindingData } from "@/types/investigation";
 
 type SampleFields = Pick<
@@ -39,43 +40,47 @@ export function SampleDetails({
     definitions,
   );
   const evidenceEntries = collectEvidence(finding);
+  const sampleSizes = uniqueValues(finding.sampleSizes);
+  const attritions = uniqueValues(finding.attritions);
+  const costs = uniqueValues(finding.costs);
+  const groupDifferences = uniqueValues(finding.groupDifferences);
 
   const hasAny =
-    finding.sampleSizes?.length ||
-    finding.attritions?.length ||
-    finding.costs?.length ||
-    finding.groupDifferences?.length ||
+    sampleSizes.length ||
+    attritions.length ||
+    costs.length ||
+    groupDifferences.length ||
     featureTags.length > 0;
   if (!hasAny) return null;
 
   return (
     <>
       <div class="sample-details__grid lg-field-grid">
-        {finding.sampleSizes && finding.sampleSizes.length > 0 && (
+        {sampleSizes.length > 0 && (
           <div class="sample-details__field lg-field">
             <span class="sample-details__field-label lg-label">Size</span>
-            <span>{finding.sampleSizes.map((s) => s.value).join("; ")}</span>
+            <span>{sampleSizes.join("; ")}</span>
           </div>
         )}
         {featureTags.length > 0 && (
           <TagGroup label="Features" tags={featureTags} />
         )}
-        {finding.attritions && finding.attritions.length > 0 && (
+        {attritions.length > 0 && (
           <div class="sample-details__field lg-field">
             <span class="sample-details__field-label lg-label">Attrition</span>
-            <span>{finding.attritions.map((a) => a.value).join("; ")}</span>
+            <span>{attritions.join("; ")}</span>
           </div>
         )}
-        {finding.costs && finding.costs.length > 0 && (
+        {costs.length > 0 && (
           <div class="sample-details__field lg-field">
             <span class="sample-details__field-label lg-label">Cost</span>
-            <span>{finding.costs.map((c) => c.value).join("; ")}</span>
+            <span>{costs.join("; ")}</span>
           </div>
         )}
-        {finding.groupDifferences && finding.groupDifferences.length > 0 && (
+        {groupDifferences.length > 0 && (
           <div class="sample-details__field sample-details__field--wide lg-field">
             <span class="sample-details__field-label lg-label">Group differences</span>
-            <span>{finding.groupDifferences.map((g) => g.value).join("; ")}</span>
+            <span>{groupDifferences.join("; ")}</span>
           </div>
         )}
       </div>

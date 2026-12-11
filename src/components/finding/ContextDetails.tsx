@@ -2,8 +2,9 @@ import { TagGroup } from "../common/TagGroup";
 import { SourceEvidenceToggle } from "./SourceEvidenceToggle";
 import { evidenceFrom } from "@/services/sourceEvidence";
 import { conceptsToTags } from "@/services/conceptLabels";
+import { uniqueValues } from "@/services/codedValues";
 import { countryName } from "@/utils/country";
-import type { ContextData, StringAnnotation } from "@/types/investigation";
+import type { ContextData } from "@/types/investigation";
 
 interface ContextDetailsProps {
   context: ContextData;
@@ -20,10 +21,6 @@ function collectEvidence(context: ContextData) {
     ...evidenceFrom("Country", context.countries),
     ...evidenceFrom("Region", context.countryLevel1s),
   ];
-}
-
-function uniqueValues(annotations: StringAnnotation[] | undefined): string[] {
-  return [...new Set(annotations?.map((a) => a.value))];
 }
 
 export function ContextDetails({

@@ -198,16 +198,33 @@ function supportingText(annotation: unknown): string | null {
 }
 
 /**
- * Join the prefLabels of a list of concept-coded annotations with `; `.
- * Nullish, empty and repeated entries are dropped so the output is a clean
- * delimiter-separated string; repeats differ only in supporting text, which
- * has its own column.
+ * One annotation per distinct coded value, keyed on the concept `@id` or the
+ * `@value` before labels are resolved, so distinct concepts sharing a label
+ * stay separate.
+ */
+function uniqueCodedAnnotations(annotations: unknown): unknown[] {
+  const seen = new Set<string>();
+  return ensureArray(annotations).filter((a) => {
+    const cv = isDict(a) ? (a as CodedAnnotation).codedValue : undefined;
+    const key = JSON.stringify(
+      isDict(cv) ? [cv["@id"] ?? null, cv["@value"] ?? null] : a,
+    );
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * Join the prefLabels of the distinct concepts in a list of concept-coded
+ * annotations with `; `. Nullish and empty entries are dropped so the output
+ * is a clean delimiter-separated string.
  */
 function joinCodedIds(annotations: unknown, vocab: ConceptResolver): string {
-  const ids = ensureArray(annotations)
+  return uniqueCodedAnnotations(annotations)
     .map((a) => codedId(a, vocab))
-    .filter((v): v is string | number | boolean => v != null && v !== "");
-  return [...new Set(ids)].join("; ");
+    .filter((v): v is string | number | boolean => v != null && v !== "")
+    .join("; ");
 }
 
 /**
@@ -215,19 +232,19 @@ function joinCodedIds(annotations: unknown, vocab: ConceptResolver): string {
  * `; `, stringifying numerics. Nullish entries are dropped.
  */
 function joinCodedValues(annotations: unknown): string {
-  const values = ensureArray(annotations)
+  return uniqueCodedAnnotations(annotations)
     .map((a) => codedValue(a))
     .filter((v): v is string | number | boolean => v != null)
-    .map((v) => String(v));
-  return [...new Set(values)].join("; ");
+    .map((v) => String(v))
+    .join("; ");
 }
 
 /**
- * Scalar `@value` cell: a lone value kept typed (numeric stays numeric),
- * two or more `; `-joined so an extra coded value is never dropped.
+ * Scalar `@value` cell: a lone distinct value kept typed (numeric stays
+ * numeric), two or more `; `-joined so an extra coded value is never dropped.
  */
 function collapseCodedValues(annotations: unknown): CellValue {
-  const values = ensureArray(annotations)
+  const values = uniqueCodedAnnotations(annotations)
     .map((a) => codedValue(a))
     .filter((v): v is string | number | boolean => v != null);
   if (values.length <= 1) return values[0] ?? null;

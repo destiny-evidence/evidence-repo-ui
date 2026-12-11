@@ -428,6 +428,43 @@ describe("buildFindingRows", () => {
     expect(rows[0]!.context_educationLevel_supportingText).toBe("p. 5 | p. 6");
   });
 
+  test("keeps distinct concepts that share a label", () => {
+    const vocab: ConceptResolver = {
+      prefixes: PREFIXES,
+      labels: new Map([
+        ["https://vocab.esea.education/SettingScheme/OtherA", "Other"],
+        ["https://vocab.esea.education/SettingScheme/OtherB", "Other"],
+      ]),
+    };
+    const findings: Finding[] = [
+      {
+        hasContext: {
+          "@id": "_:ctx",
+          setting: [
+            { codedValue: { "@id": "esea:SettingScheme/OtherA" } },
+            { codedValue: { "@id": "esea:SettingScheme/OtherB" } },
+          ],
+        },
+      },
+    ];
+    const rows = buildFindingRows("ref-1", findings, [1], vocab);
+    expect(rows[0]!.context_setting).toBe("Other; Other");
+  });
+
+  test("lists a repeated numeric value once and keeps it numeric", () => {
+    const findings: Finding[] = [
+      {
+        sampleSize: [
+          { codedValue: { "@value": 100 }, supportingText: "p. 1" },
+          { codedValue: { "@value": 100 }, supportingText: "p. 2" },
+        ],
+      },
+    ];
+    const rows = buildFindingRows("ref-1", findings, [1], VOCAB);
+    expect(rows[0]!.sampleSize_value).toBe(100);
+    expect(rows[0]!.sampleSize_supportingText).toBe("p. 1 | p. 2");
+  });
+
   test("tolerates a single dict (not array) for multi-valued concept and value columns", () => {
     const findings: Finding[] = [
       {
