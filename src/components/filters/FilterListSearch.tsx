@@ -32,11 +32,11 @@ export interface FilterListSearchProps {
   // Offered when no filter matches: a keyword search for what was typed.
   onSearchText: (query: string, filters: AppliedFilters) => void;
   // Where given, a keyword search applies only once this finds it has results.
-  // Null: the search would change nothing, so the list only clears.
-  countSearchText?: (
-    query: string,
-    filters: AppliedFilters,
-  ) => Promise<number> | null;
+  countSearchText?: (query: string, filters: AppliedFilters) => Promise<number>;
+  // Whether anything besides the keyword would apply; absent, the draft's edits.
+  pending?: boolean;
+  // Instead of a keyword search that would change nothing; the box clears either way.
+  onUnchanged?: () => void;
 }
 
 /**
@@ -54,6 +54,8 @@ export function FilterListSearch({
   analyticsCategory,
   onSearchText,
   countSearchText,
+  pending,
+  onUnchanged,
 }: FilterListSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const check = useResultsCheck();
@@ -122,9 +124,10 @@ export function FilterListSearch({
       setIssue(textIssue);
       return;
     }
-    const count = countSearchText?.(text, filters);
-    if (!count) report();
-    if (count === null) {
+    // Applying would change nothing but add a history entry.
+    if (text === draft.params.q && !(pending ?? draft.dirty)) {
+      report();
+      onUnchanged?.();
       clearQuery();
       return;
     }
@@ -132,19 +135,22 @@ export function FilterListSearch({
       latestOnSearchText.current(text, filters);
       clearQuery();
     };
-    if (count) {
-      const reported = count.then(
-        (total) => {
-          report(total);
-          return total;
-        },
-        (error: unknown) => {
-          report();
-          throw error;
-        },
-      );
-      void check.whenResults(reported, apply);
-    } else apply();
+    if (!countSearchText) {
+      report();
+      apply();
+      return;
+    }
+    const reported = countSearchText(text, filters).then(
+      (total) => {
+        report(total);
+        return total;
+      },
+      (error: unknown) => {
+        report();
+        throw error;
+      },
+    );
+    void check.whenResults(reported, apply);
   }
 
   const noMatch = searching && matches.every((match) => match === null);

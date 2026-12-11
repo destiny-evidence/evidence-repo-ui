@@ -63,11 +63,6 @@ function FilterDrawerPanel({
   }
 
   function handleSearchText(q: string, filters: AppliedFilters) {
-    // Applying would change nothing but add a history entry.
-    if (q === params.q && !draft.dirty) {
-      onCancel();
-      return;
-    }
     searchPicks.reportApplied(filters);
     onApply(filters, q);
   }
@@ -112,6 +107,7 @@ function FilterDrawerPanel({
         analyticsCategory="Filters"
         searchPicks={searchPicks}
         onSearchText={handleSearchText}
+        onUnchanged={onCancel}
         {...cardOptions}
       />
     </Drawer>

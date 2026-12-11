@@ -285,10 +285,7 @@ function MapFilterPanelInner({
             searchPicks.reportApplied(filters);
             onApply(filters, q);
           }}
-          // Null when applying would change nothing but add a history entry.
-          countSearchText={(q, filters) =>
-            q === params.q && !draft.dirty ? null : countMatches(q, filters)
-          }
+          countSearchText={countMatches}
           {...cardOptions}
         />
       </div>
@@ -383,10 +380,8 @@ function MapConfigPanelInner({
               searchPicks.reportApplied(filters);
               onApply({ axes: draftAxes, filters, q });
             }}
-            // Null when applying would change nothing but add a history entry.
-            countSearchText={(q, filters) =>
-              q === params.q && !pending ? null : countMatches(q, filters)
-            }
+            countSearchText={countMatches}
+            pending={pending}
             {...cardOptions}
           />
         </section>

@@ -48,7 +48,10 @@ export interface FilterCardOptions extends FacetCardOptions {
 
 interface FilterCardListProps
   extends FilterCardOptions,
-    Pick<FilterListSearchProps, "analyticsCategory" | "onSearchText" | "countSearchText"> {
+    Pick<
+      FilterListSearchProps,
+      "analyticsCategory" | "onSearchText" | "countSearchText" | "pending" | "onUnchanged"
+    > {
   draft: FilterDraft;
   searchPicks: SearchPicks;
 }
@@ -62,15 +65,13 @@ interface FilterCardListProps
  */
 export function FilterCardList({
   draft,
-  analyticsCategory,
   searchPicks,
   countNoun = "results",
   showCountryDerivedFilters,
   pinnedFilters,
   expandOnMountFilters = [],
   collapsibleConceptFilters = false,
-  onSearchText,
-  countSearchText,
+  ...search
 }: FilterCardListProps) {
   const items = orderFilterItems(draft.schemes ?? [], {
     pinned: pinnedFilters,
@@ -94,7 +95,7 @@ export function FilterCardList({
     for (const id of after) {
       if (before.has(id)) continue;
       const picked = name(id);
-      track({ category: analyticsCategory, action: "Filter Search Results Clicked", name: picked });
+      track({ category: search.analyticsCategory, action: "Filter Search Results Clicked", name: picked });
       searchPicks.record(id, picked);
     }
   };
@@ -117,9 +118,7 @@ export function FilterCardList({
         items={items}
         matches={cards.map(({ match }) => match)}
         countNoun={countNoun}
-        analyticsCategory={analyticsCategory}
-        onSearchText={onSearchText}
-        countSearchText={countSearchText}
+        {...search}
       />
       {draft.schemes === null && (
         <div class="filter-card-list__notice" role="alert">
