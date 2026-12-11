@@ -71,7 +71,7 @@ export function FilterCardList({
   pinnedFilters,
   expandOnMountFilters = [],
   collapsibleConceptFilters = false,
-  ...search
+  ...searchProps
 }: FilterCardListProps) {
   const items = orderFilterItems(draft.schemes ?? [], {
     pinned: pinnedFilters,
@@ -95,7 +95,11 @@ export function FilterCardList({
     for (const id of after) {
       if (before.has(id)) continue;
       const picked = name(id);
-      track({ category: search.analyticsCategory, action: "Filter Search Results Clicked", name: picked });
+      track({
+        category: searchProps.analyticsCategory,
+        action: "Filter Search Results Clicked",
+        name: picked,
+      });
       searchPicks.record(id, picked);
     }
   };
@@ -118,7 +122,7 @@ export function FilterCardList({
         items={items}
         matches={cards.map(({ match }) => match)}
         countNoun={countNoun}
-        {...search}
+        {...searchProps}
       />
       {draft.schemes === null && (
         <div class="filter-card-list__notice" role="alert">
