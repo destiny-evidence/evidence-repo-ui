@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useId, useState } from "preact/hooks";
 import {
   bubbleRadius,
   formatCompact,
@@ -13,6 +13,11 @@ import {
 } from "@/services/evidenceMap";
 import { Tooltip } from "../common/Tooltip";
 import type { MapView } from "./ViewToggle";
+import {
+  primaryControl,
+  useHeadingNavigation,
+  type HeadingNavigation,
+} from "./useHeadingNavigation";
 import "./EvidenceMapGrid.css";
 
 interface EvidenceMapGridProps {
@@ -123,56 +128,22 @@ export function EvidenceMapGrid({
   const columnTierCount = nestedColumns?.tiers.length ?? 1;
   const rowTierCount = rowBands ? rowBands.maxDepth + 1 : 1;
 
-  // Focuses a just-expanded band's first child; without it, Tab keeps moving
-  // across that tier's remaining siblings instead of reaching the new band.
-  const columnFocusTargets = useRef(new Map<string, HTMLButtonElement>());
-  const rowFocusTargets = useRef(new Map<string, HTMLButtonElement>());
-  const pendingColumnFocusKey = useRef<string | null>(null);
-  const pendingRowFocusKey = useRef<string | null>(null);
-
-  function registerColumnFocusTarget(key: string, el: HTMLButtonElement | null) {
-    if (el) columnFocusTargets.current.set(key, el);
-    else columnFocusTargets.current.delete(key);
-  }
-  function registerRowFocusTarget(key: string, el: HTMLButtonElement | null) {
-    if (el) rowFocusTargets.current.set(key, el);
-    else rowFocusTargets.current.delete(key);
-  }
-
-  const handleToggleColumn = onToggleColumn
-    ? (key: string) => {
-        pendingColumnFocusKey.current = key;
-        onToggleColumn(key);
-      }
-    : undefined;
-  const handleToggleRow = onToggleRow
-    ? (key: string) => {
-        pendingRowFocusKey.current = key;
-        onToggleRow(key);
-      }
-    : undefined;
-
-  useEffect(() => {
-    const key = pendingColumnFocusKey.current;
-    pendingColumnFocusKey.current = null;
-    if (!key) return;
-    const target = columnBands?.tiers
-      .flat()
-      .find((cell) => cell.key === key)?.firstChildKey;
-    if (!target) return;
-    columnFocusTargets.current.get(target)?.focus();
-  }, [columnBands]);
-
-  useEffect(() => {
-    const key = pendingRowFocusKey.current;
-    pendingRowFocusKey.current = null;
-    if (!key) return;
-    const target = rowBands?.tiers
-      .flat()
-      .find((cell) => cell.key === key)?.firstChildKey;
-    if (!target) return;
-    rowFocusTargets.current.get(target)?.focus();
-  }, [rowBands]);
+  const columnNavigation = useHeadingNavigation(
+    nestedColumns,
+    "column",
+    onToggleColumn,
+    onColumnClick !== undefined,
+  );
+  const rowNavigation = useHeadingNavigation(
+    rowBands,
+    "row",
+    onToggleRow,
+    onRowClick !== undefined,
+  );
+  const columnLabels = headingLabels(nestedColumns);
+  const rowLabels = headingLabels(rowBands);
+  const keyboardHintId = useId();
+  const hasNestedAxis = nestedColumns !== undefined || rowRail !== null;
 
   const corner = (
     <>
@@ -220,9 +191,17 @@ export function EvidenceMapGrid({
         "--evidence-map-label-padding": `${dimensions.labelPadding}px`,
       }}
     >
+      {hasNestedAxis && (
+        <span id={keyboardHintId} hidden>
+          Use the arrow keys to move between headings. Along an axis, they
+          follow the headings in the order shown; across it, they move to a
+          heading's parent or first child.
+        </span>
+      )}
       <div class="evidence-map__scroll">
         <table
           class={`evidence-map__table evidence-map__table--${view}`}
+          aria-describedby={hasNestedAxis ? keyboardHintId : undefined}
           onMouseLeave={() => setHover(null)}
         >
           <thead>
@@ -246,9 +225,9 @@ export function EvidenceMapGrid({
                       cell={cell}
                       hoverColumn={hover?.column}
                       countNoun={countNoun}
-                      onToggle={handleToggleColumn}
                       onColumnClick={onColumnClick}
-                      registerFocusTarget={registerColumnFocusTarget}
+                      navigation={columnNavigation}
+                      labels={columnLabels}
                     />
                   ))}
                 </tr>
@@ -297,9 +276,9 @@ export function EvidenceMapGrid({
                     cells={rowRail[rowIndex]}
                     hoverRow={hover?.row}
                     countNoun={countNoun}
-                    onToggle={handleToggleRow}
                     onRowClick={onRowClick}
-                    registerFocusTarget={registerRowFocusTarget}
+                    navigation={rowNavigation}
+                    labels={rowLabels}
                   />
                 ) : (
                   <th
@@ -382,6 +361,7 @@ function HeaderLabel({
   ariaLabel,
   onClick,
   buttonRef,
+  buttonProps,
 }: {
   label: string;
   labelClass?: string;
@@ -389,6 +369,7 @@ function HeaderLabel({
   ariaLabel: string;
   onClick?: () => void;
   buttonRef?: (el: HTMLButtonElement | null) => void;
+  buttonProps?: HeadingControlProps;
 }) {
   const labelSpan = <span class={labelClass}>{label}</span>;
   if (!onClick) return <Tooltip text={tooltip}>{labelSpan}</Tooltip>;
@@ -400,6 +381,7 @@ function HeaderLabel({
         aria-label={ariaLabel}
         onClick={onClick}
         ref={buttonRef}
+        {...buttonProps}
       >
         {labelSpan}
       </button>
@@ -422,16 +404,38 @@ function axisCategory(cell: AxisBandCell): AxisCategory {
     : { key: cell.key, label: cell.label };
 }
 
+function headingLabels(bands: AxisBands | undefined): Map<string, string> {
+  return new Map(bands?.rail.flat().map((cell) => [cell.key, cell.label]));
+}
+
+function levelDescription(
+  cell: AxisBandCell,
+  labels: Map<string, string>,
+): string {
+  const parent = cell.parentKey && labels.get(cell.parentKey);
+  return parent
+    ? `Level ${cell.depth + 1}, in ${parent}`
+    : `Level ${cell.depth + 1}`;
+}
+
+interface HeadingControlProps {
+  tabIndex: number;
+  "aria-describedby": string;
+  onFocus: () => void;
+}
+
 function ExpandToggle({
   expanded,
   label,
   onToggle,
   buttonRef,
+  buttonProps,
 }: {
   expanded: boolean;
   label: string;
   onToggle: () => void;
   buttonRef?: (el: HTMLButtonElement | null) => void;
+  buttonProps?: HeadingControlProps;
 }) {
   return (
     <button
@@ -441,6 +445,7 @@ function ExpandToggle({
       aria-label={`${expanded ? "Collapse" : "Expand"} ${label}`}
       onClick={onToggle}
       ref={buttonRef}
+      {...buttonProps}
     >
       <span aria-hidden="true">{expanded ? "−" : "+"}</span>
     </button>
@@ -451,44 +456,57 @@ function TieredHeaderContent({
   cell,
   labelClass,
   countNoun,
-  onToggle,
   onClick,
-  registerFocusTarget,
+  navigation,
+  labels,
 }: {
   cell: AxisBandCell;
   labelClass: string;
   countNoun: string;
-  onToggle: ((key: string) => void) | undefined;
   onClick: (() => void) | undefined;
-  registerFocusTarget: (key: string, el: HTMLButtonElement | null) => void;
+  navigation: HeadingNavigation;
+  labels: Map<string, string>;
 }) {
-  const isBand = cell.expanded && cell.hasChildren;
-  const clickable = !isBand && onClick !== undefined;
-  // Register only the cell's primary control — its toggle if present, else
-  // its Search label — so a parent's focus handoff has one unambiguous target.
-  const hasToggle = cell.hasChildren && onToggle !== undefined;
+  const levelId = useId();
+  const { onToggle } = navigation;
+  const control = primaryControl(
+    cell,
+    onToggle !== undefined,
+    onClick !== undefined,
+  );
+  const register = (el: HTMLButtonElement | null) =>
+    navigation.register(cell.key, el);
+  const buttonProps: HeadingControlProps = {
+    tabIndex: navigation.tabStopKey === cell.key ? 0 : -1,
+    "aria-describedby": levelId,
+    onFocus: () => navigation.onFocus(cell.key),
+  };
   return (
-    <div class="evidence-map__tiered-head-content">
-      {hasToggle && (
+    <div
+      class="evidence-map__tiered-head-content"
+      onKeyDown={(event) => navigation.onKeyDown(cell.key, event)}
+    >
+      <span id={levelId} hidden>
+        {levelDescription(cell, labels)}
+      </span>
+      {control === "toggle" && onToggle && (
         <ExpandToggle
           expanded={cell.expanded}
           label={cell.label}
           onToggle={() => onToggle(cell.key)}
-          buttonRef={(el) => registerFocusTarget(cell.key, el)}
+          buttonRef={register}
+          buttonProps={buttonProps}
         />
       )}
       {/* Clamp visible text; the tooltip retains the complete label. */}
       <HeaderLabel
         label={cell.label}
         labelClass={`${labelClass} lg-line-clamp`}
-        tooltip={tieredHeaderTooltip(cell, countNoun, clickable)}
+        tooltip={tieredHeaderTooltip(cell, countNoun, onClick !== undefined)}
         ariaLabel={headerAriaLabel(cell.label, countNoun)}
-        onClick={clickable ? onClick : undefined}
-        buttonRef={
-          !hasToggle && clickable
-            ? (el) => registerFocusTarget(cell.key, el)
-            : undefined
-        }
+        onClick={onClick}
+        buttonRef={control === "search" ? register : undefined}
+        buttonProps={buttonProps}
       />
     </div>
   );
@@ -498,16 +516,16 @@ function ColumnHeaderCell({
   cell,
   hoverColumn,
   countNoun,
-  onToggle,
   onColumnClick,
-  registerFocusTarget,
+  navigation,
+  labels,
 }: {
   cell: AxisBandCell;
   hoverColumn: string | undefined;
   countNoun: string;
-  onToggle: ((key: string) => void) | undefined;
   onColumnClick: ((column: AxisCategory) => void) | undefined;
-  registerFocusTarget: (key: string, el: HTMLButtonElement | null) => void;
+  navigation: HeadingNavigation;
+  labels: Map<string, string>;
 }) {
   const isBand = cell.expanded && cell.hasChildren;
   const clickable = !isBand && onColumnClick !== undefined;
@@ -524,11 +542,11 @@ function ColumnHeaderCell({
         cell={cell}
         labelClass="evidence-map__col-head-label"
         countNoun={countNoun}
-        onToggle={onToggle}
         onClick={
           clickable ? () => onColumnClick(axisCategory(cell)) : undefined
         }
-        registerFocusTarget={registerFocusTarget}
+        navigation={navigation}
+        labels={labels}
       />
     </th>
   );
@@ -538,16 +556,16 @@ function RowRailCells({
   cells,
   hoverRow,
   countNoun,
-  onToggle,
   onRowClick,
-  registerFocusTarget,
+  navigation,
+  labels,
 }: {
   cells: AxisBandCell[];
   hoverRow: string | undefined;
   countNoun: string;
-  onToggle: ((key: string) => void) | undefined;
   onRowClick: ((row: AxisCategory) => void) | undefined;
-  registerFocusTarget: (key: string, el: HTMLButtonElement | null) => void;
+  navigation: HeadingNavigation;
+  labels: Map<string, string>;
 }) {
   return (
     <>
@@ -569,11 +587,11 @@ function RowRailCells({
               cell={cell}
               labelClass="evidence-map__row-head-label"
               countNoun={countNoun}
-              onToggle={onToggle}
               onClick={
                 clickable ? () => onRowClick(axisCategory(cell)) : undefined
               }
-              registerFocusTarget={registerFocusTarget}
+              navigation={navigation}
+              labels={labels}
             />
           </th>
         );
