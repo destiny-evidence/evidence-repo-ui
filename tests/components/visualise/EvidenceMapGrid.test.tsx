@@ -760,6 +760,20 @@ describe("EvidenceMapGrid nested axis bands", () => {
     expect(document.activeElement).toBe(wellbeing);
   });
 
+  test("arrow keys held with a modifier are left to the browser", () => {
+    render(<ExpandableGrid axis="column" tree={columnTree} />);
+    const expand = screen.getByRole("button", {
+      name: "Expand Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    expand.focus();
+    for (const modifier of ["metaKey", "ctrlKey", "altKey"]) {
+      expect(
+        fireEvent.keyDown(expand, { key: "ArrowRight", [modifier]: true }),
+      ).toBe(true);
+      expect(document.activeElement).toBe(expand);
+    }
+  });
+
   test("heading controls describe their level and parent", () => {
     render(
       <ExpandableGrid

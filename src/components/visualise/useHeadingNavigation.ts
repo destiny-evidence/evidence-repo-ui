@@ -83,7 +83,10 @@ export function useHeadingNavigation(
 
   function onKeyDown(key: string, event: KeyboardEvent) {
     const direction = KEY_DIRECTIONS[axis][event.key];
-    if (!direction) return;
+    // Leave modified arrows to the browser and OS, e.g. Cmd+← for Back.
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     event.preventDefault();
     const index = headings.findIndex((cell) => cell.key === key);
     if (index < 0) return;

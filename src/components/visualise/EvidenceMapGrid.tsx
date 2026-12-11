@@ -140,8 +140,6 @@ export function EvidenceMapGrid({
     onToggleRow,
     onRowClick !== undefined,
   );
-  const columnLabels = headingLabels(nestedColumns);
-  const rowLabels = headingLabels(rowBands);
   const keyboardHintId = useId();
   const hasNestedAxis = nestedColumns !== undefined || rowRail !== null;
 
@@ -227,7 +225,6 @@ export function EvidenceMapGrid({
                       countNoun={countNoun}
                       onColumnClick={onColumnClick}
                       navigation={columnNavigation}
-                      labels={columnLabels}
                     />
                   ))}
                 </tr>
@@ -278,7 +275,6 @@ export function EvidenceMapGrid({
                     countNoun={countNoun}
                     onRowClick={onRowClick}
                     navigation={rowNavigation}
-                    labels={rowLabels}
                   />
                 ) : (
                   <th
@@ -404,17 +400,9 @@ function axisCategory(cell: AxisBandCell): AxisCategory {
     : { key: cell.key, label: cell.label };
 }
 
-function headingLabels(bands: AxisBands | undefined): Map<string, string> {
-  return new Map(bands?.rail.flat().map((cell) => [cell.key, cell.label]));
-}
-
-function levelDescription(
-  cell: AxisBandCell,
-  labels: Map<string, string>,
-): string {
-  const parent = cell.parentKey && labels.get(cell.parentKey);
-  return parent
-    ? `Level ${cell.depth + 1}, in ${parent}`
+function levelDescription(cell: AxisBandCell): string {
+  return cell.parentLabel
+    ? `Level ${cell.depth + 1}, in ${cell.parentLabel}`
     : `Level ${cell.depth + 1}`;
 }
 
@@ -458,14 +446,12 @@ function TieredHeaderContent({
   countNoun,
   onClick,
   navigation,
-  labels,
 }: {
   cell: AxisBandCell;
   labelClass: string;
   countNoun: string;
   onClick: (() => void) | undefined;
   navigation: HeadingNavigation;
-  labels: Map<string, string>;
 }) {
   const levelId = useId();
   const { onToggle } = navigation;
@@ -487,7 +473,7 @@ function TieredHeaderContent({
       onKeyDown={(event) => navigation.onKeyDown(cell.key, event)}
     >
       <span id={levelId} hidden>
-        {levelDescription(cell, labels)}
+        {levelDescription(cell)}
       </span>
       {control === "toggle" && onToggle && (
         <ExpandToggle
@@ -518,14 +504,12 @@ function ColumnHeaderCell({
   countNoun,
   onColumnClick,
   navigation,
-  labels,
 }: {
   cell: AxisBandCell;
   hoverColumn: string | undefined;
   countNoun: string;
   onColumnClick: ((column: AxisCategory) => void) | undefined;
   navigation: HeadingNavigation;
-  labels: Map<string, string>;
 }) {
   const isBand = cell.expanded && cell.hasChildren;
   const clickable = !isBand && onColumnClick !== undefined;
@@ -546,7 +530,6 @@ function ColumnHeaderCell({
           clickable ? () => onColumnClick(axisCategory(cell)) : undefined
         }
         navigation={navigation}
-        labels={labels}
       />
     </th>
   );
@@ -558,14 +541,12 @@ function RowRailCells({
   countNoun,
   onRowClick,
   navigation,
-  labels,
 }: {
   cells: AxisBandCell[];
   hoverRow: string | undefined;
   countNoun: string;
   onRowClick: ((row: AxisCategory) => void) | undefined;
   navigation: HeadingNavigation;
-  labels: Map<string, string>;
 }) {
   return (
     <>
@@ -591,7 +572,6 @@ function RowRailCells({
                 clickable ? () => onRowClick(axisCategory(cell)) : undefined
               }
               navigation={navigation}
-              labels={labels}
             />
           </th>
         );
