@@ -109,9 +109,12 @@ export function FilterOptionRow({
         onChange={onToggle}
       />
       {altLabel ? (
-        // One flex item, so the bracket wraps with the name.
+        // One flex item: the name, and the alternate label that matched on its own line.
         <span>
-          {named} (Alt Label: <MatchedText text={altLabel} term={highlight} />)
+          {named}{" "}
+          <span class="filter-options__alt-label">
+            matches: <MatchedText text={altLabel} term={highlight} />
+          </span>
         </span>
       ) : (
         named

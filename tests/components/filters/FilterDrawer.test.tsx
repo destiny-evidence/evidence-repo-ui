@@ -1089,20 +1089,20 @@ describe("FilterDrawer search", () => {
     const { container } = renderDrawer();
     searchFilters("wage");
     expect(
-      screen.getByLabelText(/^Returns to Education \(Alt Label: wage gains\)/),
+      screen.getByLabelText(/^Returns to Education matches: wage gains/),
     ).toBeInTheDocument();
     expect(
       Array.from(container.querySelectorAll(".filter-card:not([hidden]) mark"), (m) => m.textContent),
     ).toEqual(["wage"]);
     searchFilters("financing");
     const row = screen
-      .getByLabelText(/^Education Finance \(Alt Label: education financing\)/)
+      .getByLabelText(/^Education Finance matches: education financing/)
       .closest("label");
     // Its definition's tooltip, and the dotted underline inside it, cover the name alone.
     expect(row?.querySelector(".tooltip")).toHaveTextContent(/^Education Finance$/);
     searchFilters("financ");
     expect(screen.getByLabelText(/^Education Finance/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/^Education Finance \(/)).toBeNull();
+    expect(screen.queryByLabelText(/^Education Finance matches/)).toBeNull();
   });
 
   test("with nothing matching, shows all filters again on request, ticks kept", () => {
