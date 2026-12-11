@@ -256,7 +256,7 @@ export function FilterListSearch({
               class="filter-list-search__show-all"
               onClick={clearQuery}
             >
-              Show all {items.length} filters
+              {items.length === 1 ? "Show 1 filter" : `Show all ${items.length} filters`}
             </button>
           </div>
         </div>

@@ -1156,6 +1156,13 @@ describe("FilterDrawer search", () => {
     ).toBeInTheDocument();
   });
 
+  test("offers a single filter in the singular", () => {
+    renderDrawer({ schemes: null, showCountryDerivedFilters: false });
+    searchFilters("zzz");
+    fireEvent.click(screen.getByRole("button", { name: "Show 1 filter" }));
+    expect(filterSearchBox()).toHaveValue("");
+  });
+
   test("shows the list's notices before the no-match state", () => {
     mockUseSearchFacets.mockReturnValue({
       counts: null,
