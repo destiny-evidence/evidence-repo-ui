@@ -123,18 +123,19 @@ export function FilterCardList({
         matches={cards.map(({ match }) => match)}
         countNoun={countNoun}
         {...searchProps}
-      />
-      {draft.schemes === null && (
-        <div class="filter-card-list__notice" role="alert">
-          Concept filters couldn't be loaded. Those already applied stay in
-          place.
-        </div>
-      )}
-      {draft.facetError && (
-        <div class="filter-card-list__notice" role="status">
-          Filter counts unavailable.
-        </div>
-      )}
+      >
+        {draft.schemes === null && (
+          <div class="filter-card-list__notice" role="alert">
+            Concept filters couldn't be loaded. Those already applied stay in
+            place.
+          </div>
+        )}
+        {draft.facetError && (
+          <div class="filter-card-list__notice" role="status">
+            Filter counts unavailable.
+          </div>
+        )}
+      </FilterListSearch>
       {/* Hidden, not unmounted: an option list remembers which rows were ticked
           earlier in the draft, and a remount would forget. */}
       {cards.map(({ key, spec, match }) => {

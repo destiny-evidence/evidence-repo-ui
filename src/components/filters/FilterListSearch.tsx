@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { MagnifierIcon } from "@/components/common/icons";
 import { track } from "@/analytics/matomo";
@@ -37,6 +38,8 @@ export interface FilterListSearchProps {
   pending?: boolean;
   // Instead of a keyword search that would change nothing; the box clears either way.
   onUnchanged?: () => void;
+  // The list's notices, which explain a no-match so they come before it.
+  children?: ComponentChildren;
 }
 
 /**
@@ -56,6 +59,7 @@ export function FilterListSearch({
   countSearchText,
   pending,
   onUnchanged,
+  children,
 }: FilterListSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const check = useResultsCheck();
@@ -199,6 +203,7 @@ export function FilterListSearch({
       <p class="filter-list-search__status visually-hidden" aria-live="polite">
         {searching && !awaitingCountries && matchStatus(query, matches)}
       </p>
+      {children}
       {awaitingCountries && (
         <div class="filter-list-search__no-match">Loading country options…</div>
       )}

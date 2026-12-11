@@ -1156,6 +1156,24 @@ describe("FilterDrawer search", () => {
     ).toBeInTheDocument();
   });
 
+  test("shows the list's notices before the no-match state", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: false,
+      error: new Error("facets failed"),
+    });
+    renderDrawer({ schemes: null });
+    searchFilters("zzz");
+    const noMatch = screen.getByText("No matching filters.");
+    for (const notice of [
+      screen.getByText(/^Concept filters couldn't be loaded/),
+      screen.getByText("Filter counts unavailable."),
+    ]) {
+      expect(notice.compareDocumentPosition(noMatch)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
   test("without a country card, neither waits for counts nor mentions countries", () => {
     mockUseSearchFacets.mockReturnValue({
       counts: null,
