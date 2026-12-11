@@ -216,8 +216,10 @@ export interface AxisBandCell extends VisibleAxisCategory {
   span: number;
   // Header tiers covered across the grid axis.
   tierSpan: number;
-  // Set only while expanded; lets the grid move focus onto the revealed band.
+  // Set only while expanded.
   firstChildKey?: string;
+  parentKey?: string;
+  parentLabel?: string;
 }
 
 export interface AxisBands {
@@ -283,7 +285,7 @@ export function buildAxisBands(
   const leaves: AxisCategory[] = [];
   const rail: AxisBandCell[][] = [];
 
-  const walk = (nodes: readonly AxisConcept[]) => {
+  const walk = (nodes: readonly AxisConcept[], parent?: AxisCategory) => {
     for (const node of nodes) {
       const hasChildren = node.narrower.length > 0;
       const expanded = hasChildren && expandedKeys.has(node.category.key);
@@ -295,12 +297,14 @@ export function buildAxisBands(
         span: 1,
         tierSpan: expanded ? 1 : maxDepth - node.depth + 1,
         firstChildKey: expanded ? node.narrower[0].category.key : undefined,
+        parentKey: parent?.key,
+        parentLabel: parent?.label,
       };
       tiers[node.depth].push(cell);
 
       if (expanded) {
         const firstLeaf = rail.length;
-        walk(node.narrower);
+        walk(node.narrower, node.category);
         cell.span = rail.length - firstLeaf;
         rail[firstLeaf].unshift(cell);
       } else {

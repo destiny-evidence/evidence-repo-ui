@@ -545,11 +545,15 @@ describe("EvidenceMapGrid nested axis bands", () => {
   function ExpandableGrid({
     axis,
     tree,
+    initialExpanded = [],
   }: {
     axis: "row" | "column";
     tree: readonly AxisConcept[];
+    initialExpanded?: string[];
   }) {
-    const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+    const [expandedKeys, setExpandedKeys] = useState<Set<string>>(
+      () => new Set(initialExpanded),
+    );
     const bands = buildAxisBands(tree, expandedKeys);
     const toggle = (key: string) =>
       setExpandedKeys((prev) => {
@@ -579,45 +583,223 @@ describe("EvidenceMapGrid nested axis bands", () => {
     );
   }
 
-  test("expanding a band moves focus onto a childless first child's Search action", () => {
+  const deepRowScheme: ConceptScheme = {
+    uri: "scheme:deep-rows",
+    label: "Deep Rows Scheme",
+    topConcepts: [
+      {
+        uri: "row:top",
+        label: "Top",
+        narrower: [
+          {
+            uri: "row:branch",
+            label: "Branch",
+            narrower: [{ uri: "row:leaf", label: "Leaf" }],
+          },
+          { uri: "row:sibling", label: "Sibling" },
+        ],
+      },
+      { uri: "row:last", label: "Last" },
+    ],
+  };
+  const deepRowTree = buildConceptTree(deepRowScheme);
+  const searchLink = (label: string) =>
+    screen.getByRole("button", {
+      name: `${label}: view matching investigations.`,
+    });
+
+  test("expanding a column band keeps focus on its toggle", () => {
     render(<ExpandableGrid axis="column" tree={columnTree} />);
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Expand Communicable, maternal, neonatal, and nutritional diseases",
-      }),
-    );
+    const expand = screen.getByRole("button", {
+      name: "Expand Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    expand.focus();
+    fireEvent.click(expand);
     expect(document.activeElement).toBe(
       screen.getByRole("button", {
-        name: "Mortality: view matching investigations.",
+        name: "Collapse Communicable, maternal, neonatal, and nutritional diseases",
       }),
     );
   });
 
-  test("expanding a band moves focus onto a first child's own expand toggle when that child is itself a branch", () => {
-    const deepRowScheme: ConceptScheme = {
-      uri: "scheme:deep-rows",
-      label: "Deep Rows Scheme",
-      topConcepts: [
-        {
-          uri: "row:top",
-          label: "Top",
-          narrower: [
-            {
-              uri: "row:branch",
-              label: "Branch",
-              narrower: [{ uri: "row:leaf", label: "Leaf" }],
-            },
-            { uri: "row:sibling", label: "Sibling" },
-          ],
-        },
-      ],
-    };
-    render(
-      <ExpandableGrid axis="row" tree={buildConceptTree(deepRowScheme)} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Expand Top" }));
+  test("expanding a row band keeps focus on its toggle although its table row is replaced", () => {
+    render(<ExpandableGrid axis="row" tree={deepRowTree} />);
+    const expand = screen.getByRole("button", { name: "Expand Top" });
+    expand.focus();
+    fireEvent.click(expand);
     expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Expand Branch" }),
+      screen.getByRole("button", { name: "Collapse Top" }),
+    );
+  });
+
+  test("arrows along the column axis visit a parent's children before its siblings", () => {
+    render(
+      <ExpandableGrid
+        axis="column"
+        tree={columnTree}
+        initialExpanded={["column:health"]}
+      />,
+    );
+    const collapseHealth = screen.getByRole("button", {
+      name: "Collapse Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    collapseHealth.focus();
+
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(searchLink("Mortality"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(searchLink("Morbidity"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(searchLink("Wellbeing"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(searchLink("Morbidity"));
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(document.activeElement).toBe(collapseHealth);
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    expect(document.activeElement).toBe(searchLink("Wellbeing"));
+  });
+
+  test("arrows across the column axis move between a parent and its first child", () => {
+    render(
+      <ExpandableGrid
+        axis="column"
+        tree={columnTree}
+        initialExpanded={["column:health"]}
+      />,
+    );
+    const collapseHealth = screen.getByRole("button", {
+      name: "Collapse Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    collapseHealth.focus();
+    fireEvent.keyDown(collapseHealth, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(searchLink("Mortality"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(collapseHealth);
+  });
+
+  test("arrows on the row axis follow the nested order and reach expand toggles without passing Search links", () => {
+    render(
+      <ExpandableGrid
+        axis="row"
+        tree={deepRowTree}
+        initialExpanded={["row:top", "row:branch"]}
+      />,
+    );
+    const collapseTop = screen.getByRole("button", { name: "Collapse Top" });
+    const collapseBranch = screen.getByRole("button", {
+      name: "Collapse Branch",
+    });
+    collapseTop.focus();
+
+    fireEvent.keyDown(collapseTop, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(collapseBranch);
+    fireEvent.keyDown(collapseBranch, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(searchLink("Leaf"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(searchLink("Sibling"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(searchLink("Last"));
+
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    fireEvent.keyDown(collapseTop, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(collapseBranch);
+    fireEvent.keyDown(collapseBranch, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(searchLink("Leaf"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(collapseBranch);
+  });
+
+  test("a collapsed parent's Search link is reached with Tab from its toggle, not with the arrows", () => {
+    render(<ExpandableGrid axis="column" tree={columnTree} />);
+    const expand = screen.getByRole("button", {
+      name: "Expand Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    const healthSearch = screen.getByRole("button", {
+      name: /Communicable.*view matching investigations/,
+    });
+    expand.focus();
+    fireEvent.keyDown(expand, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(searchLink("Wellbeing"));
+
+    // Only the active heading's controls are in the Tab order.
+    expect(expand).toHaveAttribute("tabindex", "-1");
+    expect(healthSearch).toHaveAttribute("tabindex", "-1");
+    expect(searchLink("Wellbeing")).toHaveAttribute("tabindex", "0");
+
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(expand).toHaveAttribute("tabindex", "0");
+    expect(healthSearch).toHaveAttribute("tabindex", "0");
+    expect(searchLink("Wellbeing")).toHaveAttribute("tabindex", "-1");
+  });
+
+  test("each axis starts with its first heading as the Tab stop", () => {
+    render(
+      nestedGrid({
+        onToggleRow: vi.fn(),
+        onToggleColumn: vi.fn(),
+        onRowClick: vi.fn(),
+        onColumnClick: vi.fn(),
+      }),
+    );
+    const tabbable = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".evidence-map__tiered-head-content button",
+      ),
+    ).filter((el) => el.tabIndex === 0);
+    expect(tabbable.map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Collapse Communicable, maternal, neonatal, and nutritional diseases",
+      "Collapse Interventions / responses / solutions",
+    ]);
+  });
+
+  test("arrow keys at the end of an axis stay put and don't scroll the map", () => {
+    render(<ExpandableGrid axis="column" tree={columnTree} />);
+    const wellbeing = searchLink("Wellbeing");
+    wellbeing.focus();
+    expect(fireEvent.keyDown(wellbeing, { key: "ArrowRight" })).toBe(false);
+    expect(document.activeElement).toBe(wellbeing);
+  });
+
+  test("arrow keys held with a modifier are left to the browser", () => {
+    render(<ExpandableGrid axis="column" tree={columnTree} />);
+    const expand = screen.getByRole("button", {
+      name: "Expand Communicable, maternal, neonatal, and nutritional diseases",
+    });
+    expand.focus();
+    for (const modifier of ["metaKey", "ctrlKey", "altKey"]) {
+      expect(
+        fireEvent.keyDown(expand, { key: "ArrowRight", [modifier]: true }),
+      ).toBe(true);
+      expect(document.activeElement).toBe(expand);
+    }
+  });
+
+  test("heading controls describe their level and parent", () => {
+    render(
+      <ExpandableGrid
+        axis="row"
+        tree={deepRowTree}
+        initialExpanded={["row:top", "row:branch"]}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Collapse Top" }),
+    ).toHaveAccessibleDescription("Level 1");
+    expect(
+      screen.getByRole("button", { name: "Collapse Branch" }),
+    ).toHaveAccessibleDescription("Level 2, in Top");
+    expect(searchLink("Leaf")).toHaveAccessibleDescription("Level 3, in Branch");
+  });
+
+  test("a nested map's table explains the arrow keys; a flat one doesn't", () => {
+    const { container, unmount } = render(nestedGrid());
+    expect(container.querySelector("table")).toHaveAccessibleDescription(
+      /arrow keys/,
+    );
+    unmount();
+    const flat = renderGrid("table");
+    expect(flat.container.querySelector("table")).not.toHaveAttribute(
+      "aria-describedby",
     );
   });
 
