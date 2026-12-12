@@ -17,6 +17,8 @@ import {
   URI_LEARNING,
   URI_RETURNS,
   URI_ACCESS,
+  keywordSearchButton,
+  searchFilters,
 } from "../components/filters/fixtures";
 
 function searchPageTree() {
@@ -119,6 +121,8 @@ function makeResult(count: number, ids: string[] = [], isLowerBound = false): Se
     })),
   };
 }
+
+const rejection = () => new ApiError(400, "Bad Query String");
 
 // Route mock by query: undefined q → corpus fetch, string q → results fetch.
 // In browse mode both fetches pass q=undefined, so corpus defaults to mirror
@@ -629,8 +633,6 @@ describe("SearchPage", () => {
   });
 
   describe("query issues", () => {
-    const rejection = () => new ApiError(400, "Bad Query String");
-
     test("a rejected query shows its note and the couldn't-be-run panel", async () => {
       history.replaceState(null, "", "/esea");
       mockSearch.mockImplementation((q) =>
@@ -902,6 +904,30 @@ describe("SearchPage", () => {
       mockVocab.mockReturnValue(vocabWith([OUTCOME_SCHEME_FIXTURE]));
     });
 
+    test("a keyword search from the filter search applies the drawer's ticks and hands the keyword to the search bar", async () => {
+      history.replaceState(null, "", `/esea?concept=${encodeURIComponent(URI_LEARNING)}`);
+      mockSearch.mockImplementation((q) =>
+        q === "HIV/AIDS" ? Promise.reject(rejection()) : Promise.resolve(makeResult(7, ["r1"])),
+      );
+      renderSearchPage();
+      await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
+
+      fireEvent.click(screen.getByRole("button", { name: /Refine/ }));
+      fireEvent.click(screen.getByLabelText("Returns to Education"));
+      searchFilters("HIV/AIDS");
+      fireEvent.click(await waitFor(() => keywordSearchButton("HIV/AIDS")));
+
+      // The search bar, not the drawer, explains a keyword the search rejects.
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        'Slashes can’t be searched. Put "HIV/AIDS" in quotes to search it as one phrase.',
+      );
+      const url = new URLSearchParams(window.location.search);
+      expect(url.get("q")).toBe("HIV/AIDS");
+      expect(url.getAll("concept")[0]).toContain(URI_RETURNS);
+      expect(screen.getByRole("searchbox")).toHaveValue("HIV/AIDS");
+      expect(screen.queryByRole("button", { name: "Show results" })).toBeNull();
+    });
+
     test("clicking Refine commits the search bar draft Q to the URL before opening", async () => {
       mockBoth({ results: makeResult(120, ["r1"]) });
       renderSearchPage();
@@ -947,8 +973,8 @@ describe("SearchPage", () => {
       ).toBe(false);
     });
 
-    test("toggling a second sibling concept and applying navigates with both URIs as concept= params", async () => {
-      history.replaceState(null, "", `/esea?concept=${encodeURIComponent(URI_LEARNING)}`);
+    test("toggling a second sibling concept and applying navigates with both URIs as concept= params, keeping the keyword", async () => {
+      history.replaceState(null, "", `/esea?q=phonics&concept=${encodeURIComponent(URI_LEARNING)}`);
       mockBoth({ results: makeResult(7, ["r1"]) });
 
       renderSearchPage();
@@ -964,6 +990,7 @@ describe("SearchPage", () => {
         expect(conceptParams).toHaveLength(1);
         expect(conceptParams[0]).toContain(URI_LEARNING);
         expect(conceptParams[0]).toContain(URI_RETURNS);
+        expect(new URLSearchParams(window.location.search).get("q")).toBe("phonics");
       });
     });
 

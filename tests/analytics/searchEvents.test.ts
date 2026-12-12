@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   activeFilters,
   hasActiveSearch,
+  mapSearchChangedEvent,
   siteSearchCategory,
   withoutDefaults,
 } from "@/analytics/searchEvents";
@@ -218,5 +219,16 @@ describe("withoutDefaults", () => {
     for (const filters of [{ endYear: 2020 }, { startYear: 2000, endYear: 2027 }]) {
       expect(withoutDefaults(destiny, makeSearchParams(filters)).endYear).toBe(filters.endYear);
     }
+  });
+});
+
+describe("mapSearchChangedEvent", () => {
+  test("names a new keyword as updated and an emptied one as cleared", () => {
+    expect(mapSearchChangedEvent("EvidenceMap", "phonics")).toEqual({
+      category: "EvidenceMap",
+      action: "Search Changed",
+      name: "updated",
+    });
+    expect(mapSearchChangedEvent("GeographicHeatMap", "").name).toBe("cleared");
   });
 });

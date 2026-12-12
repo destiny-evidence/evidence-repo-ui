@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Tooltip } from "../common/Tooltip";
+import { MatchedText } from "./MatchedText";
 import "./FilterOptions.css";
 
 const countFormatter = new Intl.NumberFormat();
@@ -38,6 +39,8 @@ export function useEverSelected(
 interface FilterOptionRowProps {
   label: string;
   labelTooltip?: string;
+  highlight?: string;
+  altLabel?: string;
   count: number | undefined;
   countTooltip?: string;
   countsLoading: boolean;
@@ -52,6 +55,8 @@ interface FilterOptionRowProps {
 export function FilterOptionRow({
   label,
   labelTooltip,
+  highlight,
+  altLabel,
   count,
   countTooltip,
   countsLoading,
@@ -74,8 +79,13 @@ export function FilterOptionRow({
       }`}
       tabIndex={labelTooltip ? 0 : undefined}
     >
-      {label}
+      <MatchedText text={label} term={highlight} />
     </span>
+  );
+  const named = labelTooltip ? (
+    <Tooltip text={labelTooltip}>{labelNode}</Tooltip>
+  ) : (
+    labelNode
   );
   const countNode = count !== undefined && count > 0 && (
     <span
@@ -98,10 +108,16 @@ export function FilterOptionRow({
         disabled={isEmpty}
         onChange={onToggle}
       />
-      {labelTooltip ? (
-        <Tooltip text={labelTooltip}>{labelNode}</Tooltip>
+      {altLabel ? (
+        // One flex item: the name, and the alternate label that matched on its own line.
+        <span>
+          {named}{" "}
+          <span class="filter-options__alt-label">
+            matches: <MatchedText text={altLabel} term={highlight} />
+          </span>
+        </span>
       ) : (
-        labelNode
+        named
       )}
       {countNode && (
         <span class="filter-options__count-slot">

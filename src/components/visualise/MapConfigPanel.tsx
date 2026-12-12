@@ -12,6 +12,7 @@ import {
   type AppliedFilters,
   type FilterDraftInputs,
 } from "@/components/filters/useFilterDraft";
+import { useSearchPicks } from "@/components/filters/useSearchPicks";
 import { track } from "@/analytics/matomo";
 import type { MapCategory } from "@/analytics/events";
 import { offeredLiteralAxes } from "@/services/evidenceMap";
@@ -35,13 +36,23 @@ interface MapConfigPanelProps extends MapConfigPanelInnerProps, PanelChromeProps
   loading: boolean;
 }
 
+// What the evidence map panel applies.
+export interface MapConfigApplied {
+  axes: EvidenceMapAxes;
+  filters: AppliedFilters;
+  // The filter search's text, when its keyword search applies.
+  q?: string;
+}
+
 // `schemes` and `showCountryDerivedFilters` also drive the axis dropdowns.
 interface MapConfigPanelInnerProps extends FilterDraftInputs, FilterCardOptions {
   // Currently-applied axes (from the URL) → the initial axis draft.
   appliedAxes: EvidenceMapAxes;
   // Community defaults — what "Reset all" restores the axes to.
   defaultAxes: EvidenceMapAxes;
-  onApply: (next: { axes: EvidenceMapAxes; filters: AppliedFilters }) => void;
+  onApply: (next: MapConfigApplied) => void;
+  // Checks that a keyword search from the filters has results before it applies.
+  countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
 
 function axesEqual(a: EvidenceMapAxes, b: EvidenceMapAxes): boolean {
@@ -191,7 +202,10 @@ interface MapFilterPanelProps
   label: string;
   category: MapCategory;
   mapAxes?: readonly MapAxis[];
-  onApply: (filters: AppliedFilters) => void;
+  // `q`: the filter search's text, when its keyword search applies.
+  onApply: (filters: AppliedFilters, q?: string) => void;
+  // Checks that a keyword search from the filters has results before it applies.
+  countMatches: (query: string, filters: AppliedFilters) => Promise<number>;
 }
 
 /** The configure panel with only the filters, for maps with fixed axes. */
@@ -229,6 +243,7 @@ function MapFilterPanelInner({
   category,
   mapAxes,
   onApply,
+  countMatches,
   ...cardOptions
 }: Omit<MapFilterPanelProps, keyof PanelChromeProps | "loading" | "label">) {
   const draft = useFilterDraft({
@@ -243,14 +258,19 @@ function MapFilterPanelInner({
     mapAxes,
   });
 
+  const searchPicks = useSearchPicks(category);
+
   function handleReset() {
     track({ category, action: "Reset All", name: "panel" });
+    searchPicks.clear();
     draft.reset();
   }
 
   function handleApply() {
     const filters = draft.buildApplied();
-    if (filters) onApply(filters);
+    if (!filters) return;
+    searchPicks.reportApplied(filters);
+    onApply(filters);
   }
 
   return (
@@ -258,7 +278,14 @@ function MapFilterPanelInner({
       <div class="map-config-panel__body">
         <FilterCardList
           draft={draft}
+          analyticsCategory={category}
+          searchPicks={searchPicks}
           showCountryDerivedFilters={showCountryDerivedFilters}
+          onSearchText={(q, filters) => {
+            searchPicks.reportApplied(filters);
+            onApply(filters, q);
+          }}
+          countSearchText={countMatches}
           {...cardOptions}
         />
       </div>
@@ -283,6 +310,7 @@ function MapConfigPanelInner({
   params,
   showCountryDerivedFilters = true,
   onApply,
+  countMatches,
   ...cardOptions
 }: MapConfigPanelInnerProps) {
   const [draftAxes, setDraftAxes] = useState<EvidenceMapAxes>(appliedAxes);
@@ -302,20 +330,25 @@ function MapConfigPanelInner({
     mapAxes: [draftAxes.row, draftAxes.column],
   });
 
-  const axesDirty = !axesEqual(draftAxes, appliedAxes);
-  const canApply = (axesDirty || draft.dirty) && draft.yearValidation.ok;
+  const pending = !axesEqual(draftAxes, appliedAxes) || draft.dirty;
+  const canApply = pending && draft.yearValidation.ok;
+
+  const searchPicks = useSearchPicks("EvidenceMap");
 
   function handleReset() {
     // Named apart from the over-filtered banner's one-click reset: this one only
     // clears the draft, so it needn't end in a committed view.
     track({ category: "EvidenceMap", action: "Reset All", name: "panel" });
+    searchPicks.clear();
     setDraftAxes(defaultAxes);
     draft.reset();
   }
 
   function handleApply() {
     const filters = draft.buildApplied();
-    if (filters) onApply({ axes: draftAxes, filters });
+    if (!filters) return;
+    searchPicks.reportApplied(filters);
+    onApply({ axes: draftAxes, filters });
   }
 
   return (
@@ -340,7 +373,15 @@ function MapConfigPanelInner({
           </h3>
           <FilterCardList
             draft={draft}
+            analyticsCategory="EvidenceMap"
+            searchPicks={searchPicks}
             showCountryDerivedFilters={showCountryDerivedFilters}
+            onSearchText={(q, filters) => {
+              searchPicks.reportApplied(filters);
+              onApply({ axes: draftAxes, filters, q });
+            }}
+            countSearchText={countMatches}
+            pending={pending}
             {...cardOptions}
           />
         </section>

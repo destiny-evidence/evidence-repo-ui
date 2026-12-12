@@ -1,27 +1,19 @@
 import { describe, test, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/preact";
+import { render, screen } from "@testing-library/preact";
 import { CountryFilter } from "@/components/filters/CountryFilter";
 import {
   countryStateFromCodes,
   emptyCountryState,
 } from "@/components/filters/countryFilterState";
 
-describe("CountryFilter", () => {
-  test("counts === null (no fetch yet) → shows only selected codes", () => {
-    render(
-      <CountryFilter
-        state={countryStateFromCodes(["DE"])}
-        counts={null}
-        onChange={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText("Germany")).toBeDefined();
-    expect(screen.queryByLabelText("France")).toBeNull();
-  });
+const GERMANY = { code: "DE", name: "Germany" };
+const FRANCE = { code: "FR", name: "France" };
 
-  test("countsLoading + no selection → \"Loading countries…\" hint", () => {
+describe("CountryFilter", () => {
+  test("countsLoading + no rows → \"Loading countries…\" hint", () => {
     render(
       <CountryFilter
+        rows={[]}
         state={emptyCountryState()}
         counts={null}
         countsLoading={true}
@@ -37,6 +29,7 @@ describe("CountryFilter", () => {
     // read as "Loading…" until the refetch settles, not "No countries match".
     render(
       <CountryFilter
+        rows={[]}
         state={emptyCountryState()}
         counts={new Map()}
         countsLoading={true}
@@ -46,9 +39,10 @@ describe("CountryFilter", () => {
     expect(screen.getByText(/Loading countries/i)).toBeDefined();
   });
 
-  test("counts loaded but empty + no selection → \"No countries match\" message", () => {
+  test("counts loaded but no rows → \"No countries match\" message", () => {
     render(
       <CountryFilter
+        rows={[]}
         state={emptyCountryState()}
         counts={new Map()}
         onChange={vi.fn()}
@@ -60,6 +54,7 @@ describe("CountryFilter", () => {
   test("renders count badge for countries present in the aggregation", () => {
     render(
       <CountryFilter
+        rows={[FRANCE, GERMANY]}
         state={emptyCountryState()}
         counts={new Map([["DE", 230], ["FR", 76]])}
         onChange={vi.fn()}
@@ -71,35 +66,10 @@ describe("CountryFilter", () => {
     expect(franceRow.textContent).toContain("76");
   });
 
-  test("hides countries missing from the aggregation once counts have arrived", () => {
-    render(
-      <CountryFilter
-        state={emptyCountryState()}
-        counts={new Map([["DE", 230]])}
-        onChange={vi.fn()}
-      />,
-    );
-    expect(screen.getByLabelText(/^Germany/)).toBeDefined();
-    // France missing from counts — drop from the list.
-    expect(screen.queryByLabelText(/^France/)).toBeNull();
-  });
-
-  test("keeps a selected country visible even when its count is 0 or missing", () => {
-    render(
-      <CountryFilter
-        state={countryStateFromCodes(["FR"])}
-        counts={new Map([["DE", 230]])}
-        onChange={vi.fn()}
-      />,
-    );
-    // France is selected but has no count → still visible so the user can un-tick.
-    const franceInput = screen.getByLabelText<HTMLInputElement>(/^France/);
-    expect(franceInput.checked).toBe(true);
-  });
-
   test("does not render a count badge for a 0-count selected country", () => {
     render(
       <CountryFilter
+        rows={[FRANCE, GERMANY]}
         state={countryStateFromCodes(["FR"])}
         counts={new Map([["DE", 230], ["FR", 0]])}
         onChange={vi.fn()}
@@ -111,24 +81,10 @@ describe("CountryFilter", () => {
     expect(franceRow.querySelector(".country-filter__count")).toBeNull();
   });
 
-  test("search with no matches in the aggregation → \"No {countNoun} for [query]\" message", () => {
-    render(
-      <CountryFilter
-        state={emptyCountryState()}
-        counts={new Map([["DE", 1]])}
-        countNoun="references"
-        onChange={vi.fn()}
-      />,
-    );
-    const search = screen.getByLabelText("Search country");
-    fireEvent.input(search, { target: { value: "france" } });
-    expect(screen.getByText(/No references for/i)).toBeDefined();
-    expect(screen.getByText(/france/i)).toBeDefined();
-  });
-
   test("applies the is-updating class to counts while loading", () => {
     const { container } = render(
       <CountryFilter
+        rows={[GERMANY]}
         state={emptyCountryState()}
         counts={new Map([["DE", 100]])}
         countsLoading={true}

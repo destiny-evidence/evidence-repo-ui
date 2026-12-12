@@ -9,6 +9,10 @@ import {
 import { VisualisePage } from "@/pages/VisualisePage";
 import { parseSearchParams, type SearchParams } from "@/services/searchParams";
 import { makeCommunity } from "../fixtures";
+import {
+  keywordSearchButton,
+  searchFilters,
+} from "../components/filters/fixtures";
 import type { EvidenceMapAxes, ReferenceCrossFacetResult } from "@/types/models";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import {
@@ -255,6 +259,7 @@ beforeEach(() => {
   mockUseUrlParams.mockReset();
   mockUseSearchFacets.mockClear();
   mockNavigate.mockReset();
+  mockSearchReferences.mockReset();
   // Sensible defaults; individual tests override useCrossFacets.
   mockUseUrlParams.mockReturnValue("");
   mockUseVocabulary.mockReturnValue({
@@ -1471,6 +1476,106 @@ describe("VisualisePage analytics", () => {
     window._paq = undefined;
   });
 
+  test("files the filter search's events under the evidence map, with the keyword's result count", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 0, is_lower_bound: false } });
+    render(<VisualisePage />);
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await screen.findByText(/match “zzz”/);
+    expect([
+      ...mapEvents("Filter Search Started"),
+      ...mapEvents("Keyword Search From No Filter Search Matches"),
+    ]).toEqual([
+      ["trackEvent", "EvidenceMap", "Filter Search Started", undefined, undefined],
+      ["trackEvent", "EvidenceMap", "Keyword Search From No Filter Search Matches", "zzz", 0],
+    ]);
+  });
+
+  test("reports a keyword search whose check fails once, with no count", async () => {
+    mockSearchReferences.mockRejectedValue(new Error("down"));
+    render(<VisualisePage />);
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await screen.findByText("Couldn’t check the search. Try again.");
+    expect(
+      mapEvents("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["zzz", undefined]]);
+  });
+
+  test("reports a keyword search refused before counting, with no count", () => {
+    render(<VisualisePage />);
+    searchFilters("HIV/AIDS");
+    fireEvent.click(keywordSearchButton("HIV/AIDS"));
+    expect(
+      mapEvents("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["HIV/AIDS", undefined]]);
+  });
+
+  test("the panel keeps the map's keyword, and reports a search change only for a new one", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    // Already canonical, so every navigation below is the panel's.
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    const lastUrl = () => mockNavigate.mock.calls.at(-1)?.[0];
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mockNavigate).toHaveBeenCalledOnce();
+    expect(lastUrl()).toContain("q=zzz&");
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(2));
+    expect(mapEvents("Search Changed")).toEqual([]);
+    searchFilters("zzzz");
+    fireEvent.click(keywordSearchButton("zzzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(3));
+    expect(lastUrl()).toContain("q=zzzz&");
+    expect(mapEvents("Search Changed").map((e) => e[3])).toEqual(["updated"]);
+  });
+
+  test("reports a value picked through the filter search when the panel applies it", () => {
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mapEvents("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
+  test("reports a value picked through the filter search when its keyword search applies", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("qqq");
+    fireEvent.click(keywordSearchButton("qqq"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(mapEvents("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
+  test("ends the filter search and starts afresh when the map's URL changes", () => {
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    const { rerender } = render(<VisualisePage />);
+    searchFilters("second");
+    mockUseUrlParams.mockReturnValue("?q=yyy&row=scheme%3Alevel&column=scheme%3Atheme");
+    rerender(<VisualisePage />);
+    searchFilters("prim");
+    expect(mapEvents("Filter Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(mapEvents("Filter Search Started")).toHaveLength(2);
+  });
+
+  test("forgets a value picked through the filter search once the panel is reset", () => {
+    mockUseUrlParams.mockReturnValue("?q=zzz&row=scheme%3Alevel&column=scheme%3Atheme");
+    render(<VisualisePage />);
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("");
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(mapEvents("Filter Search Results Applied")).toEqual([]);
+  });
+
   function mapEvents(action?: string) {
     return (window._paq ?? []).filter(
       (e) =>
@@ -1887,6 +1992,22 @@ describe("VisualisePage on small screens", () => {
 
     expect(screen.getByRole("button", { name: "Show results" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Filters" })).toHaveFocus();
+  });
+
+  test("a keyword search from the filter search redraws the map with the panel's ticks", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    render(<VisualisePage />);
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    const url = mockNavigate.mock.calls.at(-1)?.[0];
+    expect(url).toContain("q=zzz");
+    expect(url).toContain("secondary");
+    expect(mockSearchReferences).toHaveBeenCalledWith(
+      "zzz",
+      expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
+    );
   });
 
   test("keeps an unapplied draft across Hide and reopen", () => {

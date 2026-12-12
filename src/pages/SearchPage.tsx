@@ -11,7 +11,12 @@ import {
   type SortOption,
 } from "@/services/searchParams";
 import { navigate } from "@/services/navigation";
-import { findQueryIssue, spokenIssue, UNREADABLE_QUERY, type QueryIssue } from "@/services/queryIssues";
+import {
+  findQueryIssue,
+  rejectedQueryIssue,
+  spokenIssue,
+  type QueryIssue,
+} from "@/services/queryIssues";
 import { ApiError } from "@/api/client";
 import { track, trackSiteSearch } from "@/analytics/matomo";
 import {
@@ -206,7 +211,7 @@ function SearchPageInner({ community }: { community: Community }) {
   // The error outlives one render of the next query's params; loading marks that render.
   const settledError = results.loading ? null : results.error;
   const rejected = settledError instanceof ApiError && settledError.status === 400;
-  const rejectedIssue = rejected ? findQueryIssue(params.q) ?? UNREADABLE_QUERY : null;
+  const rejectedIssue = rejected ? rejectedQueryIssue(params.q) : null;
   const draftIsSent = draft.draftQ.trim() === params.q;
   const settled = draftIsSent && !results.loading;
   const [checking, setChecking] = useState(false);
@@ -340,13 +345,12 @@ function SearchPageInner({ community }: { community: Community }) {
     handleOpenDrawer,
   );
 
-  function handleApplyFilters(next: AppliedFilters) {
-    const committed = draft.commitDraft();
+  function handleApplyFilters(next: AppliedFilters, q?: string) {
     navigate(
       buildSearchUrl(community.slug, {
         ...params,
-        ...committed,
         ...next,
+        q: q ?? draft.commitDraft().q,
         page: 1,
       }),
     );

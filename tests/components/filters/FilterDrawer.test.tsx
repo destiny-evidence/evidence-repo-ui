@@ -1,5 +1,5 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/preact";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/preact";
 
 // Module-level mock so FilterDrawer's internal facet-count fetch is inert
 // across the suite; individual tests set the return when they care.
@@ -14,6 +14,7 @@ vi.mock("@/hooks/useSearchFacets", () => ({
 import { FilterDrawer, type AppliedFilters } from "@/components/filters/FilterDrawer";
 import { useSearchFacets } from "@/hooks/useSearchFacets";
 import type { ComponentProps } from "preact";
+import { useState } from "preact/hooks";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import { makeSearchParams } from "../../fixtures";
 import {
@@ -22,7 +23,12 @@ import {
   OUTCOME_SCHEME_FIXTURE,
   URI_ACCESS,
   URI_JOURNAL,
+  URI_EDUCATION_FINANCE,
   URI_LEARNING,
+  URI_SCHOOL_FEES,
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
 } from "./fixtures";
 
 const mockUseSearchFacets = vi.mocked(useSearchFacets);
@@ -716,6 +722,16 @@ describe("World Bank income group filter integration", () => {
     expect(rows.map((r) => r.disabled)).toEqual([false, true, true, false]);
   });
 
+  test("summarises the selected groups on the card header", () => {
+    setCounts({ wbIncomeGroups: INCOME_COUNTS });
+    renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    fireEvent.click(screen.getByLabelText(/^High income/));
+    expect(
+      screen.getByRole("button", { name: /^World Bank income group/ }),
+    ).toHaveTextContent("2 selected");
+  });
+
   test("selecting groups and applying emits their ids in display order", () => {
     const onApply = vi.fn();
     setCounts({ wbIncomeGroups: INCOME_COUNTS });
@@ -817,5 +833,623 @@ describe("collapsible concept filters", () => {
         name: "Child concepts of Education Finance",
       }),
     ).toBeNull();
+  });
+});
+
+describe("FilterDrawer search", () => {
+  function cardTitles(container: Element) {
+    return Array.from(
+      container.querySelectorAll(".filter-card:not([hidden]) .filter-card__title"),
+      (title) => title.textContent,
+    );
+  }
+
+  const documentTypeCard = () =>
+    screen.getByRole("button", { name: /^Document type/ });
+
+  function conceptLabels() {
+    const card = screen
+      .getByRole("button", { name: /^Outcome/ })
+      .closest(".filter-card")!;
+    return Array.from(
+      card.querySelectorAll(".filter-options__label"),
+      (label) => label.textContent,
+    );
+  }
+
+  test("hides the cards that match neither by title nor by value", () => {
+    const { container } = renderDrawer();
+    searchFilters("journal");
+    expect(cardTitles(container)).toEqual(["Document type"]);
+  });
+
+  test("opens a card when its values match, but not when only its title does", () => {
+    renderDrawer();
+    searchFilters("journal");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
+    searchFilters("document");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("only a new search term resets the cards the user opened or closed", () => {
+    renderDrawer();
+    searchFilters("journal");
+    fireEvent.click(documentTypeCard());
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    searchFilters("JOURNAL ");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    searchFilters("journa");
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  test("clearing the search restores every card, closed, and keeps focus in the box", () => {
+    const { container } = renderDrawer();
+    searchFilters("journal");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    const box = filterSearchBox();
+    expect(box).toHaveValue("");
+    expect(document.activeElement).toBe(box);
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("Escape clears the search first, then closes the drawer", () => {
+    const onCancel = vi.fn();
+    const { container } = renderDrawer({ onCancel });
+    searchFilters("journal");
+    const box = filterSearchBox();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(box).toHaveValue("");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(onCancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  test("finds countries by name, ignoring case and surrounding spaces", () => {
+    setCounts({ countries: new Map([["KE", 12], ["FR", 3]]) });
+    renderDrawer();
+    searchFilters(" KENYA ");
+    expect(screen.getByRole("button", { name: /^Country/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText("Kenya")).toBeInTheDocument();
+    expect(screen.queryByText("France")).toBeNull();
+  });
+
+  test("an option un-ticked before a search can be re-ticked after it", () => {
+    setCounts({ wbIncomeGroups: new Map([["HIC", 109]]) });
+    renderDrawer({
+      appliedWbIncomeGroupIds: ["LIC"],
+      expandOnMountFilters: ["wbIncomeGroup"],
+    });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    searchFilters("journal");
+    searchFilters("");
+    expect(screen.getByLabelText(/^Low income/)).toBeEnabled();
+  });
+
+  test("keeps an invalid publication year open during and after a search, out of the count", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    fireEvent.input(screen.getByLabelText("Start year"), {
+      target: { value: "20" },
+    });
+    const error = () => screen.getByText("Start year must be a 4-digit number.");
+    searchFilters("kenya");
+    expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
+    expect(error()).toBeVisible();
+    expect(
+      container.querySelector(".filter-list-search__status"),
+    ).toHaveTextContent("1 value matches “kenya”");
+    searchFilters("year");
+    expect(error()).toBeVisible();
+    searchFilters("");
+    expect(error()).toBeVisible();
+  });
+
+  test("keeps the year card while its field has focus, and hides it once focus leaves", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    const start = screen.getByLabelText("Start year");
+    fireEvent.input(start, { target: { value: "20" } });
+    searchFilters("kenya");
+    fireEvent.click(screen.getByLabelText(/^Kenya/));
+    act(() => start.focus());
+    fireEvent.input(start, { target: { value: "2020" } });
+    expect(document.activeElement).toBe(start);
+    expect(start).toBeVisible();
+    expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
+    expect(screen.getByLabelText(/^Kenya/)).toBeChecked();
+    expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
+    act(() => filterSearchBox().focus());
+    expect(cardTitles(container)).toEqual(["Country"]);
+  });
+
+  test("forgets a card's focus once the search box takes it, though the focused row was removed", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer({ appliedCountryCodes: ["DE"] });
+    const germany = screen.getByLabelText(/^Germany/);
+    act(() => germany.focus());
+    fireEvent.click(germany);
+    expect(screen.queryByLabelText(/^Germany/)).toBeNull();
+    act(() => filterSearchBox().focus());
+    searchFilters("zzz");
+    expect(cardTitles(container)).toEqual([]);
+  });
+
+  test("narrows a concept card to the matches, their ancestors and their descendants", () => {
+    renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+    searchFilters("fees");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+    searchFilters("access");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+      "Enrolment and Attendance",
+    ]);
+  });
+
+  test("opens the path to each match in a collapsible concept card, leaving its children closed", () => {
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    searchFilters("fees");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+    searchFilters("access");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "Enrolment and Attendance",
+    ]);
+  });
+
+  test("a new query, or clearing it, resets which concepts are open", () => {
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    searchFilters("access");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Child concepts of Education Finance" }),
+    );
+    expect(conceptLabels()).toContain("School Fees");
+    searchFilters("acces");
+    expect(conceptLabels()).not.toContain("School Fees");
+    searchFilters("fees");
+    searchFilters("");
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "Enrolment and Attendance",
+      "Educational Outcomes and Learning",
+      "Returns to Education",
+    ]);
+  });
+
+  test("a concept card that loads during a search opens the path to its matches", () => {
+    const { rerender } = renderDrawer({
+      schemes: [],
+      collapsibleConceptFilters: true,
+    });
+    searchFilters("fees");
+    rerender({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      collapsibleConceptFilters: true,
+    });
+    expect(conceptLabels()).toEqual([
+      "Access to Education",
+      "Education Finance",
+      "School Fees",
+    ]);
+  });
+
+  test("a concept un-ticked before a search can be re-ticked after it", () => {
+    setCounts({ concepts: new Map([[URI_ACCESS, 5]]) });
+    renderDrawer({
+      schemes: [DEEP_OUTCOME_SCHEME_FIXTURE],
+      appliedConceptFilters: [[URI_LEARNING]],
+    });
+    fireEvent.click(screen.getByLabelText("Educational Outcomes and Learning"));
+    searchFilters("fees");
+    searchFilters("");
+    expect(
+      screen.getByLabelText("Educational Outcomes and Learning"),
+    ).toBeEnabled();
+  });
+
+  test("marks the matched text in card titles and value rows", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { container } = renderDrawer();
+    const marks = () =>
+      Array.from(
+        container.querySelectorAll(".filter-card:not([hidden]) mark"),
+        (mark) => mark.textContent,
+      );
+    searchFilters("outcome");
+    expect(marks()).toEqual(["Outcome", "Outcome"]);
+    searchFilters("KEN");
+    expect(marks()).toEqual(["Ken"]);
+    searchFilters("low");
+    expect(marks()).toEqual(["Low", "Low"]);
+  });
+
+  test("shows the alternate label a value was found by, marked, unless its name matches too", () => {
+    const { container } = renderDrawer();
+    searchFilters("wage");
+    expect(
+      screen.getByLabelText(/^Returns to Education matches: wage gains/),
+    ).toBeInTheDocument();
+    expect(
+      Array.from(container.querySelectorAll(".filter-card:not([hidden]) mark"), (m) => m.textContent),
+    ).toEqual(["wage"]);
+    searchFilters("financing");
+    const row = screen
+      .getByLabelText(/^Education Finance matches: education financing/)
+      .closest("label");
+    // Its definition's tooltip, and the dotted underline inside it, cover the name alone.
+    expect(row?.querySelector(".tooltip")).toHaveTextContent(/^Education Finance$/);
+    searchFilters("financ");
+    expect(screen.getByLabelText(/^Education Finance/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Education Finance matches/)).toBeNull();
+  });
+
+  test("with nothing matching, shows all filters again on request, ticks kept", () => {
+    const { container } = renderDrawer({ expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    searchFilters("zzz");
+    expect(screen.getByText("No matching filters.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 5 filters" }));
+    expect(filterSearchBox()).toHaveValue("");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(screen.getByLabelText(/^Low income/)).toBeChecked();
+  });
+
+  test("waits for the country counts before reporting no match", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: true,
+      error: null,
+    });
+    const { container, rerender } = renderDrawer();
+    searchFilters("kenya");
+    expect(screen.getByText("Loading country options…")).toBeInTheDocument();
+    expect(screen.queryByText("No matching filters.")).toBeNull();
+    expect(
+      container.querySelector(".filter-list-search__status"),
+    ).toBeEmptyDOMElement();
+    setCounts({ countries: new Map([["KE", 12]]) });
+    rerender();
+    expect(screen.getByLabelText(/^Kenya/)).toBeInTheDocument();
+  });
+
+  test("says country options depend on the counts, or can't be searched without them", () => {
+    setCounts({ countries: new Map([["KE", 12]]) });
+    const { rerender } = renderDrawer();
+    searchFilters("ghana");
+    expect(
+      screen.getByText("Country options depend on your current search and filters."),
+    ).toBeInTheDocument();
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: false,
+      error: new Error("facets failed"),
+    });
+    rerender();
+    expect(
+      screen.getByText(
+        "Countries can't be searched while filter counts are unavailable.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test("offers a single filter in the singular", () => {
+    renderDrawer({ schemes: null, showCountryDerivedFilters: false });
+    searchFilters("zzz");
+    fireEvent.click(screen.getByRole("button", { name: "Show 1 filter" }));
+    expect(filterSearchBox()).toHaveValue("");
+  });
+
+  test("shows the list's notices before the no-match state", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: false,
+      error: new Error("facets failed"),
+    });
+    renderDrawer({ schemes: null });
+    searchFilters("zzz");
+    const noMatch = screen.getByText("No matching filters.");
+    for (const notice of [
+      screen.getByText(/^Concept filters couldn't be loaded/),
+      screen.getByText("Filter counts unavailable."),
+    ]) {
+      expect(notice.compareDocumentPosition(noMatch)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+  });
+
+  test("without a country card, neither waits for counts nor mentions countries", () => {
+    mockUseSearchFacets.mockReturnValue({
+      counts: null,
+      totals: null,
+      loading: true,
+      error: null,
+    });
+    renderDrawer({ showCountryDerivedFilters: false });
+    searchFilters("zzz");
+    expect(screen.getByText("No matching filters.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Country options/)).toBeNull();
+  });
+
+  test("a keyword search from the filter search applies the ticks with the typed text", () => {
+    const onApply = vi.fn();
+    renderDrawer({ onApply, expandOnMountFilters: ["wbIncomeGroup"] });
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    searchFilters(" zzz ");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"] }),
+      "zzz",
+    );
+  });
+
+  test("a keyword search for the keyword in use closes the drawer, or applies what is pending", () => {
+    const onApply = vi.fn();
+    const onCancel = vi.fn();
+    const props = {
+      params: makeSearchParams({ q: "zzz" }),
+      onApply,
+      onCancel,
+      expandOnMountFilters: ["wbIncomeGroup" as const],
+    };
+    renderDrawer(props);
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledOnce();
+    // Closing unmounts the drawer, so the next visit starts afresh.
+    cleanup();
+    renderDrawer(props);
+    fireEvent.click(screen.getByLabelText(/^Low income/));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ wbIncomeGroupIds: ["LIC"] }),
+      "zzz",
+    );
+  });
+
+  test("the keyword search waits for a valid year", () => {
+    renderDrawer();
+    fireEvent.input(screen.getByLabelText("Start year"), {
+      target: { value: "20" },
+    });
+    searchFilters("zzz");
+    expect(keywordSearchButton("zzz")).toBeDisabled();
+  });
+
+  test("narrows the income group card to the matching groups", () => {
+    renderDrawer();
+    searchFilters("low");
+    expect(screen.getByLabelText(/^Low income/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Lower middle income/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^High income/)).toBeNull();
+  });
+
+  test("treats a term that is only accents as no search", () => {
+    const { container } = renderDrawer();
+    searchFilters("^");
+    expect(cardTitles(container)).toHaveLength(5);
+    expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
+    expect(
+      container.querySelector(".filter-list-search__status"),
+    ).toBeEmptyDOMElement();
+  });
+
+  describe("analytics", () => {
+    beforeEach(() => {
+      window._paq = [];
+    });
+    afterEach(() => {
+      window._paq = undefined;
+    });
+
+    test("records the first filter search of an opening, and each click on its keyword search", () => {
+      renderDrawer();
+      searchFilters("^");
+      searchFilters("j");
+      searchFilters("journal");
+      searchFilters("");
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
+      expect((window._paq ?? []).filter((e) => e[1] === "Filters")).toEqual([
+        ["trackEvent", "Filters", "Filter Search Started", undefined, undefined],
+        ["trackEvent", "Filters", "Filter Search Performed", "journal", undefined],
+        ["trackEvent", "Filters", "Keyword Search From No Filter Search Matches", "zzz", undefined],
+        ["trackEvent", "Filters", "Filter Search Performed", "zzz", undefined],
+      ]);
+    });
+
+    test("records each value ticked during a filter search, named as Applied names it", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3], [URI_EDUCATION_FINANCE, 5], [URI_JOURNAL, 4]]),
+        countries: new Map([["DE", 230]]),
+        wbIncomeGroups: new Map([["LIC", 72]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME] });
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByLabelText(/^Education Finance/));
+      fireEvent.click(screen.getByLabelText(/^Education Finance/));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("low");
+      fireEvent.click(screen.getByLabelText(/^Low income/));
+      expect(
+        (window._paq ?? [])
+          .filter((e) => e[2] === "Filter Search Results Clicked")
+          .map((e) => [e[1], e[3]]),
+      ).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+        ["Filters", "Access to Education > Education Finance"],
+        ["Filters", "Germany"],
+        ["Filters", "Low income"],
+      ]);
+    });
+
+    const performed = () =>
+      (window._paq ?? []).filter((e) => e[2] === "Filter Search Performed").map((e) => e[3]);
+
+    test("records each filter search when it ends, named with the last thing typed", () => {
+      const { rerender } = renderDrawer();
+      searchFilters("jour");
+      searchFilters("journal");
+      searchFilters("");
+      searchFilters("^");
+      searchFilters("");
+      searchFilters(" outcome ");
+      rerender({ open: false });
+      expect(performed()).toEqual(["journal", "outcome"]);
+    });
+
+    test("names a search deleted letter by letter by what was typed, not what was left", () => {
+      renderDrawer();
+      for (const text of ["f", "fe", "fee", "fees", "fee", "fe", "f", ""]) searchFilters(text);
+      for (const text of ["r", "re", "reg", "re", "rev", "re", "r", ""]) searchFilters(text);
+      expect(performed()).toEqual(["fees", "rev"]);
+    });
+
+    test("records a keyword search that closes the drawer as one filter search", () => {
+      function ClosesOnApply() {
+        const [open, setOpen] = useState(true);
+        return <FilterDrawer {...baseDrawerProps} open={open} onApply={() => setOpen(false)} />;
+      }
+      render(<ClosesOnApply />);
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
+      expect(performed()).toEqual(["zzz"]);
+    });
+
+    const appliedPicks = () =>
+      (window._paq ?? [])
+        .filter((e) => e[2] === "Filter Search Results Applied")
+        .map((e) => [e[1], e[3]]);
+
+    test("records each value picked through a filter search when Show results applies it", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3], [URI_JOURNAL, 4]]),
+        countries: new Map([["DE", 230], ["FR", 12]]),
+        wbIncomeGroups: new Map([["LIC", 72]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("fran");
+      fireEvent.click(screen.getByLabelText(/^France/));
+      fireEvent.click(screen.getByLabelText(/^France/));
+      searchFilters("low");
+      fireEvent.click(screen.getByLabelText(/^Low income/));
+      searchFilters("");
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      expect(appliedPicks()).toEqual([]);
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      expect(appliedPicks()).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+        ["Filters", "Germany"],
+        ["Filters", "Low income"],
+      ]);
+    });
+
+    test("forgets a pick that is unticked or reset before it is applied", () => {
+      setCounts({
+        concepts: new Map([[URI_SCHOOL_FEES, 3]]),
+        countries: new Map([["DE", 230]]),
+      });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      searchFilters("germ");
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      searchFilters("");
+      fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+      fireEvent.click(screen.getByLabelText(/^Germany/));
+      fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+      expect(appliedPicks()).toEqual([]);
+    });
+
+    test("reports no picks when a keyword search changes nothing and the drawer cancels", () => {
+      setCounts({ concepts: new Map([[URI_JOURNAL, 4]]) });
+      const onCancel = vi.fn();
+      renderDrawer({
+        schemes: [DOCUMENT_TYPE_SCHEME],
+        appliedConceptFilters: [[URI_JOURNAL]],
+        params: makeSearchParams({ q: "phonics" }),
+        onCancel,
+      });
+      searchFilters("journal");
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      fireEvent.click(screen.getByLabelText(/^Journal Article/));
+      searchFilters("phonics");
+      fireEvent.click(keywordSearchButton("phonics"));
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(appliedPicks()).toEqual([]);
+    });
+
+    test("records the picks a keyword search applies", () => {
+      setCounts({ concepts: new Map([[URI_SCHOOL_FEES, 3]]) });
+      renderDrawer({ schemes: [DEEP_OUTCOME_SCHEME_FIXTURE] });
+      searchFilters("fees");
+      fireEvent.click(screen.getByLabelText(/^School Fees/));
+      searchFilters("zzz");
+      fireEvent.click(keywordSearchButton("zzz"));
+      expect(appliedPicks()).toEqual([
+        ["Filters", "Access to Education > Education Finance > School Fees"],
+      ]);
+    });
+
+    test("records a search started again after the drawer reopens", () => {
+      const { rerender } = renderDrawer();
+      searchFilters("journal");
+      rerender({ open: false });
+      rerender({ open: true });
+      searchFilters("journal");
+      expect(
+        (window._paq ?? []).filter((e) => e[2] === "Filter Search Started"),
+      ).toHaveLength(2);
+    });
+  });
+
+  test("announces how many filters and values match, and nothing before a search", () => {
+    const { container } = renderDrawer();
+    const status = container.querySelector(".filter-list-search__status")!;
+    expect(status).toBeEmptyDOMElement();
+    searchFilters("outcome");
+    expect(status).toHaveTextContent("1 filter and 1 value match “outcome”");
+    searchFilters("ou");
+    expect(status).toHaveTextContent("3 filters and 2 values match “ou”");
+    searchFilters("journal");
+    expect(status).toHaveTextContent("1 value matches “journal”");
+    searchFilters("zzz");
+    expect(status).toHaveTextContent("No filters or values match “zzz”");
   });
 });

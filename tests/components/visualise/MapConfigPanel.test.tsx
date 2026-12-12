@@ -1,5 +1,13 @@
 import { describe, test, expect, vi } from "vitest";
-import { render, screen, fireEvent, within, cleanup } from "@testing-library/preact";
+import {
+  act,
+  render,
+  screen,
+  fireEvent,
+  within,
+  cleanup,
+  waitFor,
+} from "@testing-library/preact";
 
 // Inert facet-count fetch across the suite (the panel previews the draft via it).
 vi.mock("@/hooks/useSearchFacets", () => ({
@@ -7,6 +15,7 @@ vi.mock("@/hooks/useSearchFacets", () => ({
 }));
 
 import { MapConfigPanel } from "@/components/visualise/MapConfigPanel";
+import { ApiError } from "@/api/client";
 import {
   AXIS_COUNTRIES,
   AXIS_INCOME_GROUPS,
@@ -15,12 +24,15 @@ import {
 import type { ComponentProps } from "preact";
 import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import type { EvidenceMapAxes } from "@/types/models";
-import { makeSearchParams } from "../../fixtures";
+import { deferred, makeSearchParams } from "../../fixtures";
 import {
   DEEP_OUTCOME_SCHEME_FIXTURE,
   DOCUMENT_TYPE_SCHEME,
   OUTCOME_SCHEME_FIXTURE,
   URI_JOURNAL,
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
 } from "../filters/fixtures";
 
 const SCHEMES: ConceptScheme[] = [OUTCOME_SCHEME_FIXTURE, DOCUMENT_TYPE_SCHEME];
@@ -50,6 +62,7 @@ const baseProps: PanelProps = {
   params: makeSearchParams(),
   countNoun: "investigations",
   onApply: noop,
+  countMatches: () => Promise.resolve(1),
 };
 
 function renderPanel(overrides: Partial<PanelProps> = {}) {
@@ -272,6 +285,173 @@ describe("MapConfigPanel", () => {
       kind: "scheme",
       schemeUri: OUTCOME_SCHEME_FIXTURE.uri,
     }));
+  });
+});
+
+describe("keyword search from the filter search", () => {
+  test("checks the keyword has results, then applies it with the axes chosen meanwhile", async () => {
+    const onApply = vi.fn();
+    const check = deferred<number>();
+    const countMatches = vi.fn(() => check.promise);
+    renderPanel({ onApply, countMatches });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(screen.getByRole("button", { name: "Checking…" })).toBeDisabled();
+    expect(countMatches).toHaveBeenCalledWith("zzz", expect.anything());
+    fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
+    check.resolve(4);
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith({
+        axes: { row: AXES.column, column: AXES.row },
+        filters: expect.anything(),
+        q: "zzz",
+      }),
+    );
+  });
+
+  test("keeps the draft and says why when the keyword has no results or can't be checked", async () => {
+    const onApply = vi.fn();
+    const countMatches = vi
+      .fn()
+      .mockResolvedValueOnce(0)
+      .mockRejectedValueOnce(new Error("search failed"));
+    renderPanel({ onApply, countMatches });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("No investigations match “zzz”.");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn’t check the search. Try again.",
+      ),
+    );
+    expect(onApply).not.toHaveBeenCalled();
+    expect(filterSearchBox()).toHaveValue("zzz");
+  });
+
+  test("adds “with these filters” when a keyword finds nothing and a filter is ticked", async () => {
+    renderPanel({ countMatches: vi.fn().mockResolvedValue(0) });
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No investigations match “zzz” with these filters.",
+    );
+  });
+
+  test("explains text the search can't read instead of counting it, until the text changes", () => {
+    const countMatches = vi.fn();
+    renderPanel({ countMatches });
+    searchFilters("HIV/AIDS");
+    fireEvent.click(keywordSearchButton("HIV/AIDS"));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Slashes can’t be searched. Put \"HIV/AIDS\" in quotes to search it as one phrase.",
+    );
+    expect(countMatches).not.toHaveBeenCalled();
+    searchFilters("HIV/AID");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("explains a keyword the search rejects that the local check let through", async () => {
+    const countMatches = vi.fn().mockRejectedValue(new ApiError(400, "Bad Query String"));
+    renderPanel({ countMatches });
+    searchFilters("NOT NOT phonics");
+    fireEvent.click(keywordSearchButton("NOT NOT phonics"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Part of this query can’t be searched. Check the operators, brackets and quotes.",
+    );
+  });
+
+  test("drops a check that finishes after the search text or filters change, or after unmount", async () => {
+    const onApply = vi.fn();
+    const checks = [deferred<number>(), deferred<number>(), deferred<number>()];
+    const countMatches = vi.fn();
+    for (const check of checks) countMatches.mockReturnValueOnce(check.promise);
+    const { unmount } = renderPanel({
+      onApply,
+      countMatches,
+      appliedWbIncomeGroupIds: ["LIC"],
+    });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    searchFilters("zzzz");
+    await act(async () => checks[0].resolve(5));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    await act(async () => checks[1].resolve(5));
+    fireEvent.click(keywordSearchButton("zzz"));
+    unmount();
+    await act(async () => checks[2].resolve(5));
+    expect(countMatches).toHaveBeenCalledTimes(3);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  test("nothing applies once the panel unmounts, even as the count settles", async () => {
+    let unmounted = false;
+    const appliedWhileUnmounted: boolean[] = [];
+    const check = deferred<number>();
+    const { unmount } = renderPanel({
+      onApply: () => appliedWhileUnmounted.push(unmounted),
+      countMatches: () => check.promise,
+    });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await act(async () => {
+      void check.promise.then(() => {
+        unmount();
+        unmounted = true;
+      });
+      check.resolve(7);
+      await new Promise((settled) => setTimeout(settled));
+    });
+    expect(appliedWhileUnmounted).not.toContain(true);
+  });
+
+  test("an edit ends a check for good, even when the edit is reversed; the next click checks afresh", async () => {
+    const onApply = vi.fn();
+    const checks = [deferred<number>(), deferred<number>(), deferred<number>()];
+    const countMatches = vi.fn();
+    for (const check of checks) countMatches.mockReturnValueOnce(check.promise);
+    renderPanel({ onApply, countMatches });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    searchFilters("zzzz");
+    searchFilters("zzz");
+    await act(async () => checks[0].resolve(5));
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(keywordSearchButton("zzz"));
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    fireEvent.click(screen.getByLabelText("Journal Article"));
+    await act(async () => checks[1].reject(new Error("search failed")));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(keywordSearchButton("zzz"));
+    await act(async () => checks[2].resolve(5));
+    expect(onApply).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("keyword search for the keyword in use", () => {
+  test("applies and checks nothing until the axes or filters change, and clears the filter search", async () => {
+    const onApply = vi.fn();
+    const countMatches = vi.fn().mockResolvedValue(3);
+    renderPanel({ onApply, countMatches, params: makeSearchParams({ q: "zzz" }) });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(countMatches).not.toHaveBeenCalled();
+    fireEvent.change(rowSelect(), { target: { value: DOCUMENT_TYPE_SCHEME.uri } });
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() =>
+      expect(onApply).toHaveBeenCalledWith({
+        axes: { row: AXES.column, column: AXES.row },
+        filters: expect.anything(),
+        q: "zzz",
+      }),
+    );
+    expect(countMatches).toHaveBeenCalledTimes(1);
   });
 });
 

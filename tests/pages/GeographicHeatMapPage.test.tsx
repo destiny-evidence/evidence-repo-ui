@@ -5,6 +5,11 @@ import type { ConceptScheme } from "@/services/vocabulary/vocabularyService";
 import type { FacetTotals } from "@/types/models";
 import type { GeographicHeatMapProps } from "@/components/visualise/GeographicHeatMap";
 import { makeCommunity } from "../fixtures";
+import {
+  filterSearchBox,
+  keywordSearchButton,
+  searchFilters,
+} from "../components/filters/fixtures";
 
 const {
   mockUseCommunity,
@@ -278,11 +283,97 @@ describe("GeographicHeatMapPage", () => {
     expect(events("Country Clickthrough").map((e) => e[3])).toEqual(["Kenya"]);
   });
 
+  test("a keyword search from the filter search checks, then redraws, with the panel's ticks", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    renderAt("?q=heat");
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+      ),
+    );
+    expect(mockSearchReferences).toHaveBeenCalledWith(
+      "zzz",
+      expect.objectContaining({ conceptFilters: [["level:secondary"]] }),
+    );
+    expect(
+      events("Keyword Search From No Filter Search Matches").map((e) => [e[3], e[4]]),
+    ).toEqual([["zzz", 3]]);
+    expect(events("Search Changed").map((e) => e[3])).toEqual(["updated"]);
+  });
+
+  test("a keyword search for the keyword in use redraws only once a filter changes", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    renderAt("?q=zzz");
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(filterSearchBox()).toHaveValue(""));
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockSearchReferences).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Secondary"));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/test/visualise/geographic?q=zzz&concept=level%3Asecondary",
+      ),
+    );
+    expect(events("Search Changed")).toEqual([]);
+    // Nothing would change on the first click, so nothing was counted.
+    expect(events("Keyword Search From No Filter Search Matches").map((e) => e[4])).toEqual([
+      undefined,
+      3,
+    ]);
+  });
+
+  test("reports a value picked through the filter search when the panel applies it", () => {
+    renderAt("?q=heat");
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(events("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
+  test("reports a value picked through the filter search when its keyword search applies", async () => {
+    mockSearchReferences.mockResolvedValue({ total: { count: 3, is_lower_bound: false } });
+    renderAt("?q=heat");
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("zzz");
+    fireEvent.click(keywordSearchButton("zzz"));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
+    expect(events("Filter Search Results Applied").map((e) => e[3])).toEqual(["Secondary"]);
+  });
+
+  test("ends the filter search and starts afresh when the map's URL changes", () => {
+    const { rerender } = renderAt("?q=heat");
+    searchFilters("second");
+    mockUseUrlParams.mockReturnValue("?q=heat&concept=level%3Asecondary");
+    rerender(<GeographicHeatMapPage />);
+    searchFilters("prim");
+    expect(events("Filter Search Performed").map((e) => e[3])).toEqual(["second"]);
+    expect(events("Filter Search Started")).toHaveLength(2);
+  });
+
+  test("forgets a value picked through the filter search once the panel is reset", () => {
+    renderAt("?q=heat");
+    searchFilters("second");
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    searchFilters("");
+    fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+    fireEvent.click(screen.getByLabelText(/^Secondary/));
+    fireEvent.click(screen.getByRole("button", { name: "Show results" }));
+    expect(events("Filter Search Results Applied")).toEqual([]);
+  });
+
   test("applying the panel's filters puts them in the heat map URL", () => {
     renderAt("?q=heat&concept=level%3Asecondary");
     fireEvent.click(screen.getByLabelText("Secondary"));
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     expect(mockNavigate).toHaveBeenCalledWith("/test/visualise/geographic?q=heat");
+    expect(events("Search Changed")).toEqual([]);
   });
 
   test("an edited search keeps the filters", async () => {

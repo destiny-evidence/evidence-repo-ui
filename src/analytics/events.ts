@@ -5,6 +5,8 @@ export type AnalyticsEventPayload = { name?: string; value?: number };
 // both are generic slots — so each variant notes what they hold.
 // Actions the evidence map and geographic heat map report alike.
 export type MapCategory = "EvidenceMap" | "GeographicHeatMap";
+// A filter list reports under its host's category: the drawer's or the map's.
+export type FilterListCategory = "Filters" | MapCategory;
 
 export type AnalyticsEvent =
   // name: sort key (relevance | newest | oldest)
@@ -22,6 +24,23 @@ export type AnalyticsEvent =
   // name: category (concept-scheme uri | country | year-range); one per active category
   | { category: "Filters"; action: "Category Applied"; name: string }
   | { category: "Filters"; action: "Reset All" }
+  // the first filter search term typed in each opening of the drawer or map panel
+  | { category: FilterListCategory; action: "Filter Search Started" }
+  // name: the text typed — its no-match "Search titles and abstracts" button, applied or not
+  // value: on the maps, the result count their check found
+  | {
+      category: FilterListCategory;
+      action: "Keyword Search From No Filter Search Matches";
+      name: string;
+      value?: number;
+    }
+  // name: the last text typed in a filter search, once it is cleared, the drawer closes or
+  // the page's URL changes; hiding a map panel keeps the search open
+  | { category: FilterListCategory; action: "Filter Search Performed"; name: string }
+  // name: a value ticked during a filter search, as Applied names it; one per such value applied
+  | { category: FilterListCategory; action: "Filter Search Results Applied"; name: string }
+  // name: a value ticked while a filter search shows, as Applied names it; ticks only
+  | { category: FilterListCategory; action: "Filter Search Results Clicked"; name: string }
   // name: `${rowDim} x ${colDim}` — every view, defaults included: what gets
   // looked at, not what gets chosen.
   | { category: "EvidenceMap"; action: "Map Viewed"; name: string }
@@ -39,7 +58,8 @@ export type AnalyticsEvent =
   | { category: MapCategory; action: "Panel Toggled"; name: string }
   // name: search (a query or filters) | repository — from Search's Visualise menu
   | { category: MapCategory; action: "Visualised From Search"; name: string }
-  // name: updated (a new query) | cleared — from the map's Search popover
+  // name: updated (a new query) | cleared — from the map's Search popover, or its
+  // filter search applying a new keyword
   | { category: MapCategory; action: "Search Changed"; name: string }
   // name: `${rowValue} x ${columnValue}` — the cell's two axis values
   | { category: "EvidenceMap"; action: "Cell Clicked"; name: string }

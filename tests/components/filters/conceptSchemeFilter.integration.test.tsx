@@ -24,10 +24,16 @@ function Harness() {
   const [state, setState] = useState<ConceptSchemeFilterState>(
     emptyConceptSchemeState(),
   );
+  const [expanded, setExpanded] = useState(false);
   const groups = toConceptFilterGroups(state, OUTCOME_SCHEME_FIXTURE);
   return (
     <>
-      <FilterCard title={OUTCOME_SCHEME_FIXTURE.label} summary={summary(state)}>
+      <FilterCard
+        title={OUTCOME_SCHEME_FIXTURE.label}
+        summary={summary(state)}
+        expanded={expanded}
+        onToggle={() => setExpanded((open) => !open)}
+      >
         <ConceptSchemeFilter
           scheme={OUTCOME_SCHEME_FIXTURE}
           state={state}

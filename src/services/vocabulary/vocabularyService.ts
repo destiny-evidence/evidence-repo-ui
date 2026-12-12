@@ -7,6 +7,7 @@ interface JsonLdGraphEntry {
   "@id"?: string;
   "@type"?: string | string[];
   "skos:prefLabel"?: string;
+  "skos:altLabel"?: string | string[];
   "skos:definition"?: string;
   "skos:broader"?: JsonLdRef | JsonLdRef[];
   "skos:inScheme"?: JsonLdRef | JsonLdRef[];
@@ -24,6 +25,7 @@ interface VocabularyJsonLd {
 export interface Concept {
   uri: string;
   label: string;
+  altLabels?: string[];
   definition?: string;
   narrower?: Concept[];
 }
@@ -225,6 +227,7 @@ export function buildVocabularyData(doc: VocabularyJsonLd): VocabularyData {
   const expand = (uri: string): string => expandCompactUri(uri, prefixes);
 
   const labels = new Map<string, string>();
+  const altLabels = new Map<string, string[]>();
   const broader = new Map<string, string>();
   const definitions = new Map<string, string>();
   const inScheme = new Map<string, string>();
@@ -240,6 +243,10 @@ export function buildVocabularyData(doc: VocabularyJsonLd): VocabularyData {
     if (types.includes(SKOS_CONCEPT)) {
       if (entry["skos:prefLabel"]) {
         labels.set(id, entry["skos:prefLabel"]);
+      }
+      const alt = entry["skos:altLabel"];
+      if (alt) {
+        altLabels.set(id, Array.isArray(alt) ? alt : [alt]);
       }
       if (entry["skos:definition"]) {
         definitions.set(id, entry["skos:definition"]);
@@ -283,6 +290,8 @@ export function buildVocabularyData(doc: VocabularyJsonLd): VocabularyData {
     visited.add(uri);
 
     const concept: Concept = { uri, label };
+    const alternates = altLabels.get(uri);
+    if (alternates) concept.altLabels = alternates;
     const definition = definitions.get(uri);
     if (definition) concept.definition = definition;
 
