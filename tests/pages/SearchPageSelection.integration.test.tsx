@@ -22,6 +22,35 @@ vi.mock("@/services/export/export", () => ({
 vi.mock("@/components/search/selectionEnabled", () => ({
   selectionEnabled: () => true,
 }));
+vi.mock("@/services/export/risExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/export/risExport")>()),
+  downloadReferenceListPdf: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/components/ai-summary/aiSummariesEnabled", () => ({
+  aiSummariesEnabled: () => true,
+}));
+vi.mock("@/services/summariserClient", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/summariserClient")>()),
+  requestSummary: vi.fn(() => new Promise(() => {})),
+}));
+// Records what each summary is generated with; the real hook still runs.
+const generateInputs = vi.hoisted(() => [] as AiSummaryInput[]);
+vi.mock("@/hooks/useAiSummary", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/hooks/useAiSummary")>();
+  return {
+    ...actual,
+    useAiSummary: () => {
+      const ai = actual.useAiSummary();
+      return {
+        ...ai,
+        generate: (input: AiSummaryInput) => {
+          generateInputs.push(input);
+          ai.generate(input);
+        },
+      };
+    },
+  };
+});
 
 import {
   searchReferences,
@@ -29,6 +58,8 @@ import {
   getReferenceExport,
 } from "@/services/apiClient";
 import { useVocabulary } from "@/hooks/useVocabulary";
+import { downloadReferenceListPdf } from "@/services/export/risExport";
+import type { AiSummaryInput } from "@/hooks/useAiSummary";
 
 const mockSearch = vi.mocked(searchReferences);
 const mockRefExport = vi.mocked(requestReferenceExport);
@@ -281,5 +312,58 @@ describe("exporting the selection", () => {
     expect(trigger).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(trigger);
     expect(screen.queryByRole("group", { name: /export options/i })).toBeNull();
+  });
+});
+
+describe("the PDF header's link back to the search, for a selection", () => {
+  beforeEach(() => {
+    mockSearch.mockResolvedValue({
+      total: { count: 3, is_lower_bound: false },
+      page: { count: 3, number: 1 },
+      references: ["a", "b", "c"].map((id) =>
+        makeReference({ id, bibliographic: { title: id } }),
+      ),
+    });
+    const done = { id: "job", status: "completed" as const, result_url: "https://blob/result.ris" };
+    mockRefExport.mockResolvedValue(done);
+    mockRefGet.mockResolvedValue(done);
+    vi.mocked(downloadReferenceListPdf).mockClear();
+    generateInputs.length = 0;
+  });
+
+  async function tickA() {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select a" }));
+  }
+
+  async function exportReferenceList() {
+    fireEvent.click(screen.getByRole("button", { name: /^export$/i }));
+    const panel = screen.getByRole("group", { name: /export options/i });
+    fireEvent.click(within(panel).getByRole("radio", { name: /reference list/i }));
+    fireEvent.click(within(panel).getByRole("button", { name: /^export$/i }));
+    await waitFor(() => expect(downloadReferenceListPdf).toHaveBeenCalledTimes(1));
+    return vi.mocked(downloadReferenceListPdf).mock.calls[0][2];
+  }
+
+  test("reference list from a selection within a search", async () => {
+    await tickA();
+    const meta = await exportReferenceList();
+    expect(meta.selection).toBe(true);
+    expect(meta.originUrl).toContain("q=hpv");
+  });
+
+  test("reference list from a selection while browsing has no link", async () => {
+    history.pushState({}, "", "/hpv");
+    await tickA();
+    const meta = await exportReferenceList();
+    expect(meta.originUrl).toBeNull();
+  });
+
+  test("summary of a selection within a search", async () => {
+    await tickA();
+    fireEvent.click(screen.getByRole("button", { name: /generate ai summary/i }));
+    expect(generateInputs).toHaveLength(1);
+    expect(generateInputs[0].context.selection).toBe(true);
+    expect(generateInputs[0].originUrl).toContain("q=hpv");
   });
 });
