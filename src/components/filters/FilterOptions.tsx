@@ -113,7 +113,7 @@ export function FilterOptionRow({
         <span>
           {named}{" "}
           <span class="filter-options__alt-label">
-            matches: <MatchedText text={altLabel} term={highlight} />
+            Matches: <MatchedText text={altLabel} term={highlight} />
           </span>
         </span>
       ) : (
