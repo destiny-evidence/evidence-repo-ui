@@ -105,7 +105,8 @@ export function orderFilterItems(
       ),
     );
   for (const scheme of rest) pushScheme(scheme.uri);
-  // The flags alone decide whether these cards show; pinning only orders them.
+  // Year always shows; country and income group show when enabled. Pinning
+  // only orders them.
   pushYear();
   pushCountry();
   pushWbIncomeGroup();

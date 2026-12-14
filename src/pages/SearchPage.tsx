@@ -91,7 +91,7 @@ const EXPORT_MAX_RESULTS = 10000;
 // The summariser accepts at most 50 references per request (1–50).
 const MAX_SUMMARY_REFERENCES = 50;
 
-// Maps the useVocabulary() result to the SearchBar `refine` prop.
+// Maps the useVocabulary() result to the RefineButton props.
 function buildRefineConfig(
   vocab: ReturnType<typeof useVocabulary>,
   count: number,

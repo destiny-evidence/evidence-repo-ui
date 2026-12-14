@@ -90,7 +90,7 @@ describe("orderFilterItems", () => {
     expect(kinds(items)).toEqual(["u:p2", "u:p10", "year"]);
   });
 
-  test("appends the year card when it isn't pinned", () => {
+  test("an unpinned year card goes before unpinned country and income group cards", () => {
     const items = orderFilterItems([zebra, apple], { pinned: ["u:zebra"] });
     expect(kinds(items)).toEqual([
       "u:zebra",
