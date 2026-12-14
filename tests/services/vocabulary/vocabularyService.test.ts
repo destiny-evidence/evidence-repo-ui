@@ -392,6 +392,39 @@ describe("buildVocabularyData", () => {
     });
   });
 
+  it("attaches skos:altLabel to concepts, whether one label or several", () => {
+    const { schemes } = buildVocabularyData({
+      "@graph": [
+        {
+          "@id": "u:scheme",
+          "@type": "skos:ConceptScheme",
+          "dct:title": "Scheme",
+          "skos:hasTopConcept": [{ "@id": "u:tutoring" }, { "@id": "u:mixed" }],
+        },
+        {
+          "@id": "u:tutoring",
+          "@type": "skos:Concept",
+          "skos:prefLabel": "Peer tutoring",
+          "skos:altLabel": "Peer mentoring",
+        },
+        {
+          "@id": "u:mixed",
+          "@type": "skos:Concept",
+          "skos:prefLabel": "Mixed methods",
+          "skos:altLabel": ["Multi-method study", "Combined designs"],
+        },
+      ],
+    });
+    expect(schemes[0]?.topConcepts).toEqual([
+      {
+        uri: "u:mixed",
+        label: "Mixed methods",
+        altLabels: ["Multi-method study", "Combined designs"],
+      },
+      { uri: "u:tutoring", label: "Peer tutoring", altLabels: ["Peer mentoring"] },
+    ]);
+  });
+
   it("maps each concept to its scheme via skos:inScheme", () => {
     const { inScheme } = buildVocabularyData(SAMPLE_VOCABULARY);
 

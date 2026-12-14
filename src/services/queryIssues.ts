@@ -135,6 +135,11 @@ function mask(q: string): { masked: string; brokenRegexSlash: number } {
   return { masked, brokenRegexSlash };
 }
 
+/** Why the search backend rejected q: the problem a check names, else the generic note. */
+export function rejectedQueryIssue(q: string): QueryIssue {
+  return findQueryIssue(q) ?? UNREADABLE_QUERY;
+}
+
 /** The first problem in q that the search parser rejects, in check order, or null. */
 export function findQueryIssue(q: string): QueryIssue | null {
   const { masked, brokenRegexSlash } = mask(q);

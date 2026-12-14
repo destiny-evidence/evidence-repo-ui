@@ -67,6 +67,8 @@ export interface FilterDraft {
   canApply: boolean;
   // The applied selection, or null when the year range is invalid.
   buildApplied: () => AppliedFilters | null;
+  // The page's applied search, as passed in.
+  params: SearchParams;
 }
 
 // What a filter surface needs to seed its draft.
@@ -262,5 +264,6 @@ export function useFilterDraft({
     dirty,
     canApply,
     buildApplied,
+    params,
   };
 }

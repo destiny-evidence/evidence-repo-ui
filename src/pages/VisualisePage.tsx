@@ -41,6 +41,7 @@ import { track } from "@/analytics/matomo";
 import {
   activeFilters,
   conceptPathName,
+  mapSearchChangedEvent,
   withoutDefaults,
 } from "@/analytics/searchEvents";
 import { indexConceptPaths } from "@/components/filters/conceptSchemeFilterState";
@@ -51,6 +52,7 @@ import { CellSizeSelect } from "@/components/visualise/CellSizeSelect";
 import {
   MapConfigPanel,
   MapConfigRail,
+  type MapConfigApplied,
 } from "@/components/visualise/MapConfigPanel";
 import { useMapPanel } from "@/components/visualise/useMapPanel";
 import { MapFiltersMenu } from "@/components/visualise/MapFiltersMenu";
@@ -377,10 +379,8 @@ function EvidenceMapView({
   function handleApply({
     axes: nextAxes,
     filters,
-  }: {
-    axes: EvidenceMapAxes;
-    filters: AppliedFilters;
-  }) {
+    q = params.q,
+  }: MapConfigApplied) {
     // Deliberately-chosen axes, as opposed to the ones a view merely landed on —
     // the map's own default pair would otherwise dominate `Map Viewed`.
     if (axisPairToken(nextAxes) !== axisPairToken(axes)) {
@@ -393,7 +393,8 @@ function EvidenceMapView({
         ),
       });
     }
-    const nextParams: SearchParams = { ...params, ...filters, page: 1 };
+    if (q !== params.q) track(mapSearchChangedEvent("EvidenceMap", q));
+    const nextParams: SearchParams = { ...params, ...filters, q, page: 1 };
     navigate(
       buildVisualiseUrl(community.slug, nextParams, nextAxes),
     );
@@ -458,16 +459,15 @@ function EvidenceMapView({
     };
   }
 
-  function countMatches(q: string): Promise<number> {
-    return countSearchMatches({ ...params, q }, community.defaultAnnotations);
+  function countMatches(q: string, filters?: AppliedFilters): Promise<number> {
+    return countSearchMatches(
+      { ...params, ...filters, q },
+      community.defaultAnnotations,
+    );
   }
 
   function handleQueryChange(q: string) {
-    track({
-      category: "EvidenceMap",
-      action: "Search Changed",
-      name: q ? "updated" : "cleared",
-    });
+    track(mapSearchChangedEvent("EvidenceMap", q));
     navigate(buildVisualiseUrl(community.slug, { ...params, q }, axes));
   }
 
@@ -675,6 +675,7 @@ function EvidenceMapView({
         params={params}
         countNoun={noun}
         onApply={handleApply}
+        countMatches={countMatches}
         hidden={!panelOpen}
         onHide={() => togglePanel(false)}
         hideButtonRef={hideRef}

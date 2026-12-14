@@ -7,6 +7,8 @@ import {
   cleanup,
 } from "@testing-library/preact";
 import { MapSourceMenu } from "@/components/visualise/MapSourceMenu";
+import { ApiError } from "@/api/client";
+import { deferred } from "../../fixtures";
 
 beforeEach(cleanup);
 
@@ -63,6 +65,23 @@ describe("MapSourceMenu", () => {
     expect(field()).toBeInTheDocument();
   });
 
+  test("explains a query the search rejects, rather than offering a retry", async () => {
+    const { countMatches, onApply } = setup();
+    countMatches.mockRejectedValue(new ApiError(400, "Bad Query String"));
+    fireEvent.click(trigger());
+    typeAndEnter("HIV/AIDS");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      'Slashes can’t be searched. Put "HIV/AIDS" in quotes to search it as one phrase.',
+    );
+    typeAndEnter("NOT NOT phonics");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Part of this query can’t be searched. Check the operators, brackets and quotes.",
+      ),
+    );
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
   test("a check cancelled by Escape doesn't apply", async () => {
     let resolve!: (count: number) => void;
     const { countMatches, onApply } = setup();
@@ -100,6 +119,25 @@ describe("MapSourceMenu", () => {
     resolve(5);
     await new Promise((r) => setTimeout(r));
     expect(onApply).not.toHaveBeenCalled();
+  });
+
+  test("nothing applies after an edit, even one made as the count settles", async () => {
+    let edited = false;
+    const appliedAfterEdit: boolean[] = [];
+    const { countMatches, onApply } = setup();
+    onApply.mockImplementation(() => appliedAfterEdit.push(edited));
+    const check = deferred<number>();
+    countMatches.mockReturnValue(check.promise);
+    fireEvent.click(trigger());
+    typeAndEnter("reading");
+    void check.promise.then(() => {
+      const open = screen.queryByLabelText("Search to map");
+      if (open) fireEvent.input(open, { target: { value: "readin" } });
+      edited = true;
+    });
+    check.resolve(7);
+    await new Promise((settled) => setTimeout(settled));
+    expect(appliedAfterEdit).not.toContain(true);
   });
 
   test("returns focus to the trigger once applied", async () => {

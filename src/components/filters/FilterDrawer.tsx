@@ -7,6 +7,7 @@ import {
   type AppliedFilters,
   type FilterDraftInputs,
 } from "./useFilterDraft";
+import { useSearchPicks } from "./useSearchPicks";
 import { track } from "@/analytics/matomo";
 import "./FilterDrawer.css";
 
@@ -15,7 +16,8 @@ export type { AppliedFilters };
 interface FilterDrawerProps extends FilterDraftInputs, FilterCardOptions {
   open: boolean;
   title?: string;
-  onApply: (next: AppliedFilters) => void;
+  // `q`: the filter search's text, when its keyword search applies.
+  onApply: (next: AppliedFilters, q?: string) => void;
   onCancel: () => void;
 }
 
@@ -51,9 +53,18 @@ function FilterDrawerPanel({
     facets: facetTypesFor(cardOptions),
   });
 
+  const searchPicks = useSearchPicks("Filters");
+
   function handleApply() {
     const applied = draft.buildApplied();
-    if (applied) onApply(applied);
+    if (!applied) return;
+    searchPicks.reportApplied(applied);
+    onApply(applied);
+  }
+
+  function handleSearchText(q: string, filters: AppliedFilters) {
+    searchPicks.reportApplied(filters);
+    onApply(filters, q);
   }
 
   return (
@@ -82,6 +93,7 @@ function FilterDrawerPanel({
         <FilterActions
           onReset={() => {
             track({ category: "Filters", action: "Reset All" });
+            searchPicks.clear();
             draft.reset();
           }}
           onApply={handleApply}
@@ -90,7 +102,14 @@ function FilterDrawerPanel({
       }
       onClose={onCancel}
     >
-      <FilterCardList draft={draft} {...cardOptions} />
+      <FilterCardList
+        draft={draft}
+        analyticsCategory="Filters"
+        searchPicks={searchPicks}
+        onSearchText={handleSearchText}
+        onUnchanged={onCancel}
+        {...cardOptions}
+      />
     </Drawer>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest";
 import {
+  countryRows,
   countryStateFromCodes,
   emptyCountryState,
   isEmpty,
@@ -94,5 +95,28 @@ describe("totalSelectedCount", () => {
 
   test("returns the array length for non-empty input", () => {
     expect(totalSelectedCount(["DE", "FR", "GB"])).toBe(3);
+  });
+});
+
+describe("countryRows", () => {
+  test("before counts arrive, lists only the selected codes", () => {
+    expect(countryRows(countryStateFromCodes(["DE"]), null)).toEqual([
+      { code: "DE", name: "Germany" },
+    ]);
+  });
+
+  test("lists the codes with a non-zero count, sorted by name", () => {
+    const counts = new Map([["DE", 230], ["IT", 0], ["FR", 76]]);
+    expect(countryRows(emptyCountryState(), counts)).toEqual([
+      { code: "FR", name: "France" },
+      { code: "DE", name: "Germany" },
+    ]);
+  });
+
+  test("keeps a selected code whose count is 0 or missing, so it can be un-ticked", () => {
+    const counts = new Map([["DE", 230], ["IT", 0]]);
+    expect(
+      countryRows(countryStateFromCodes(["IT", "FR"]), counts).map((r) => r.code),
+    ).toEqual(["FR", "DE", "IT"]);
   });
 });

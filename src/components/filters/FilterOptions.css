@@ -31,6 +31,10 @@
   cursor: pointer;
 }
 
+.filter-options__alt-label {
+  display: block;
+}
+
 .filter-options__row--empty .filter-options__checkbox {
   cursor: not-allowed;
 }

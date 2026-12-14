@@ -1,3 +1,5 @@
+import { countryName } from "@/utils/country";
+
 declare const countryStateBrand: unique symbol;
 export type CountryFilterState = ReadonlySet<string> & {
   readonly [countryStateBrand]: true;
@@ -49,6 +51,28 @@ export function toggleCountry(
   if (next.has(code)) next.delete(code);
   else next.add(code);
   return brand(next);
+}
+
+export interface CountryRow {
+  code: string;
+  name: string;
+}
+
+// Selected codes are always included so the user can un-tick a no-results
+// pick; otherwise only codes with non-zero counts. Sorted by name.
+export function countryRows(
+  state: CountryFilterState,
+  counts: ReadonlyMap<string, number> | null,
+): CountryRow[] {
+  const codes = new Set<string>(state);
+  if (counts != null) {
+    for (const [code, count] of counts) {
+      if (count > 0) codes.add(code);
+    }
+  }
+  return Array.from(codes, (code) => ({ code, name: countryName(code) })).sort(
+    (a, b) => a.name.localeCompare(b.name),
+  );
 }
 
 export function totalSelectedCount(codes: readonly string[]): number {

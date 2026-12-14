@@ -1,0 +1,8 @@
+/* The bar under the match shows it without relying on colour. */
+.matched-text {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}

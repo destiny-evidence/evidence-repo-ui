@@ -379,3 +379,14 @@ export function makeReference(opts: ReferenceOpts = {}): Reference {
     enhancements,
   };
 }
+
+/** A promise plus its resolve/reject, so a test can drive completion timing. */
+export function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}

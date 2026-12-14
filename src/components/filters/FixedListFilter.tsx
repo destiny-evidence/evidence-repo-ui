@@ -11,6 +11,7 @@ interface FixedListFilterProps {
   counts?: ReadonlyMap<string, number> | null;
   countsLoading?: boolean;
   countNoun?: string;
+  highlight?: string;
   onChange: (next: ReadonlySet<string>) => void;
 }
 
@@ -24,6 +25,7 @@ export function FixedListFilter({
   counts = null,
   countsLoading = false,
   countNoun = "results",
+  highlight,
   onChange,
 }: FixedListFilterProps) {
   const [everSelected, recordSelected] = useEverSelected(selected);
@@ -41,6 +43,7 @@ export function FixedListFilter({
         <li key={id} class="filter-options__item">
           <FilterOptionRow
             label={name}
+            highlight={highlight}
             count={resolveCount(counts, id)}
             countsLoading={countsLoading}
             countNoun={countNoun}

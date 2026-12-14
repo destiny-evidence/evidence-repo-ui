@@ -29,7 +29,7 @@
   color: var(--color-text-primary);
 }
 
-.filter-actions__btn--reset:hover {
+.filter-actions__btn--reset:hover:not(:disabled) {
   background: var(--color-bg-hover);
 }
 
@@ -44,7 +44,7 @@
   border-color: var(--color-accent-hover);
 }
 
-.filter-actions__btn--apply:disabled {
+.filter-actions__btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

@@ -12,20 +12,10 @@ import { requestSummary } from "@/services/summariserClient";
 import { searchReferenceIds } from "@/services/apiClient";
 import { useAiSummary, type AiSummaryInput } from "@/hooks/useAiSummary";
 import { MOCK_SUMMARY } from "@/services/summariserMock";
+import { deferred } from "../fixtures";
 
 const mockRequest = vi.mocked(requestSummary);
 const mockIds = vi.mocked(searchReferenceIds);
-
-/** A promise plus its resolve/reject, so a test can drive completion timing. */
-function deferred<T>() {
-  let resolve!: (v: T) => void;
-  let reject!: (e: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 const input: AiSummaryInput = {
   query: "afghanistan",

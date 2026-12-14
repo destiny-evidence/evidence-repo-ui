@@ -2,13 +2,18 @@ import type { ComponentChildren } from "preact";
 import { useId, useRef, useState } from "preact/hooks";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/common/icons";
 import { Tooltip } from "@/components/common/Tooltip";
+import { MatchedText } from "./MatchedText";
 import "./FilterCard.css";
 
 interface FilterCardProps {
   title: string;
   titleTooltip?: string;
   summary?: string;
-  expandOnMount?: boolean;
+  expanded: boolean;
+  onToggle: () => void;
+  hidden?: boolean;
+  highlight?: string;
+  onFocusWithin?: (inside: boolean) => void;
   children: ComponentChildren;
 }
 
@@ -16,23 +21,25 @@ export function FilterCard({
   title,
   titleTooltip,
   summary,
-  expandOnMount = false,
+  expanded,
+  onToggle,
+  hidden,
+  highlight,
+  onFocusWithin,
   children,
 }: FilterCardProps) {
-  const [expanded, setExpanded] = useState(expandOnMount);
   const [focused, setFocused] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const showSummary = !!summary;
 
   function toggle() {
-    const next = !expanded;
-    setExpanded(next);
+    onToggle();
     // When opening, reveal the freshly-shown content if it sits below the fold
     // of a scrollable container (the map config panel / the drawer body). Wait
     // a frame so the panel has expanded before measuring; block:"nearest" keeps
     // the move minimal and the header in view.
-    if (next) {
+    if (!expanded) {
       requestAnimationFrame(() => {
         cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
       });
@@ -40,7 +47,13 @@ export function FilterCard({
   }
 
   return (
-    <div class="filter-card" ref={cardRef}>
+    <div
+      class="filter-card"
+      ref={cardRef}
+      hidden={hidden}
+      onFocusIn={() => onFocusWithin?.(true)}
+      onFocusOut={() => onFocusWithin?.(false)}
+    >
       <button
         class="filter-card__header"
         type="button"
@@ -59,7 +72,7 @@ export function FilterCard({
                 : "filter-card__title"
             }
           >
-            {title}
+            <MatchedText text={title} term={highlight} />
           </span>
         </Tooltip>
         {showSummary && (
