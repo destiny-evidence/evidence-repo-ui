@@ -200,8 +200,8 @@ export function EvidenceMapGrid({
         <table
           class={`evidence-map__table evidence-map__table--${view}`}
           aria-describedby={hasNestedAxis ? keyboardHintId : undefined}
-          // Start each visit at the first headings; a remembered row heading
-          // can sit behind every cell above it in the Tab order.
+          // Leaving the table returns each axis to its first heading, so Tab
+          // reaches the row headings straight after the column headings.
           onFocusOut={(event) => {
             const next = event.relatedTarget as Node | null;
             if (event.currentTarget.contains(next)) return;
