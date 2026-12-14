@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest";
 import { useState } from "preact/hooks";
-import { render, screen, fireEvent } from "@testing-library/preact";
+import { act, render, screen, fireEvent } from "@testing-library/preact";
 import { EvidenceMapGrid } from "@/components/visualise/EvidenceMapGrid";
 import {
   buildAxisBands,
@@ -579,6 +579,7 @@ describe("EvidenceMapGrid nested axis bands", () => {
         onToggleColumn={axis === "column" ? toggle : undefined}
         onRowClick={vi.fn()}
         onColumnClick={vi.fn()}
+        onCellClick={vi.fn()}
       />
     );
   }
@@ -701,6 +702,10 @@ describe("EvidenceMapGrid nested axis bands", () => {
     expect(document.activeElement).toBe(searchLink("Last"));
 
     fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    expect(document.activeElement).toBe(collapseTop);
+    fireEvent.keyDown(collapseTop, { key: "End" });
+    expect(document.activeElement).toBe(searchLink("Last"));
+    fireEvent.keyDown(document.activeElement!, { key: "Home" });
     fireEvent.keyDown(collapseTop, { key: "ArrowRight" });
     expect(document.activeElement).toBe(collapseBranch);
     fireEvent.keyDown(collapseBranch, { key: "ArrowRight" });
@@ -730,6 +735,35 @@ describe("EvidenceMapGrid nested axis bands", () => {
     expect(expand).toHaveAttribute("tabindex", "0");
     expect(healthSearch).toHaveAttribute("tabindex", "0");
     expect(searchLink("Wellbeing")).toHaveAttribute("tabindex", "-1");
+  });
+
+  test("leaving the map moves each axis's Tab stop back to its first heading", () => {
+    render(
+      <>
+        <ExpandableGrid
+          axis="row"
+          tree={deepRowTree}
+          initialExpanded={["row:top", "row:branch"]}
+        />
+        <button type="button">Outside</button>
+      </>,
+    );
+    const collapseTop = screen.getByRole("button", { name: "Collapse Top" });
+    collapseTop.focus();
+    fireEvent.keyDown(collapseTop, { key: "End" });
+    const last = searchLink("Last");
+    expect(last).toHaveAttribute("tabindex", "0");
+
+    // Moving into a cell keeps the row's place, so Shift+Tab returns to it.
+    const lastCell = screen.getByRole("button", {
+      name: /^Last, Other axis/,
+    });
+    act(() => lastCell.focus());
+    expect(last).toHaveAttribute("tabindex", "0");
+
+    act(() => screen.getByRole("button", { name: "Outside" }).focus());
+    expect(last).toHaveAttribute("tabindex", "-1");
+    expect(collapseTop).toHaveAttribute("tabindex", "0");
   });
 
   test("each axis starts with its first heading as the Tab stop", () => {

@@ -46,6 +46,7 @@ export interface HeadingNavigation {
   onFocus: (key: string) => void;
   onKeyDown: (key: string, event: KeyboardEvent) => void;
   onToggle: ((key: string) => void) | undefined;
+  reset: () => void;
 }
 
 export function useHeadingNavigation(
@@ -113,5 +114,6 @@ export function useHeadingNavigation(
           onToggle(key);
         }
       : undefined,
+    reset: () => setActiveKey(null),
   };
 }
