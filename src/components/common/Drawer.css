@@ -1,9 +1,21 @@
+/* Undo the browser's centred-box styles for a modal <dialog>, so the shell fills
+   the viewport; showModal() puts it above everything else on the page. */
 .drawer {
   position: fixed;
   inset: 0;
-  /* Above the AppShell header (100) — a modal must
-     cover everything else on the page. */
-  z-index: 1000;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* The backdrop element below carries the scrim and its fade. */
+.drawer::backdrop {
+  background: transparent;
 }
 
 .drawer__backdrop {

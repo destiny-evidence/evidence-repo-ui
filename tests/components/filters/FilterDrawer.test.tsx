@@ -231,10 +231,20 @@ describe("FilterDrawer", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  test("Escape key fires onCancel", () => {
+  test("opens its dialog with showModal()", () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    renderDrawer();
+    expect(showModal.mock.contexts).toEqual([
+      screen.getByRole("dialog", { name: "Refine the evidence" }),
+    ]);
+    showModal.mockRestore();
+  });
+
+  test("closing the dialog with Escape fires onCancel", () => {
     const onCancel = vi.fn();
     renderDrawer({ onCancel });
-    fireEvent.keyDown(window, { key: "Escape" });
+    // Escape reaches a modal dialog as a cancel event, which jsdom doesn't send.
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -259,6 +269,11 @@ describe("FilterDrawer", () => {
     const trigger = document.getElementById("trigger") as HTMLButtonElement;
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
+    // As in a browser, an open modal dialog leaves the page behind it unfocusable.
+    const focus = trigger.focus.bind(trigger);
+    trigger.focus = () => {
+      if (!document.querySelector("dialog[open]")) focus();
+    };
 
     const { rerender } = renderDrawer();
     expect(document.activeElement).not.toBe(trigger);
@@ -893,17 +908,15 @@ describe("FilterDrawer search", () => {
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("Escape clears the search first, then closes the drawer", () => {
-    const onCancel = vi.fn();
-    const { container } = renderDrawer({ onCancel });
+  test("Escape clears the search first, then is left to close the drawer", () => {
+    const { container } = renderDrawer();
     searchFilters("journal");
     const box = filterSearchBox();
-    fireEvent.keyDown(box, { key: "Escape" });
+    // A prevented Escape never becomes the dialog's close request.
+    expect(fireEvent.keyDown(box, { key: "Escape" })).toBe(false);
     expect(box).toHaveValue("");
     expect(cardTitles(container)).toHaveLength(5);
-    expect(onCancel).not.toHaveBeenCalled();
-    fireEvent.keyDown(box, { key: "Escape" });
-    expect(onCancel).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(box, { key: "Escape" })).toBe(true);
   });
 
   test("finds countries by name, ignoring case and surrounding spaces", () => {

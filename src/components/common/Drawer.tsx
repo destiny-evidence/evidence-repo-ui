@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import "./Drawer.css";
 
@@ -29,9 +29,10 @@ interface DrawerProps {
 
 /**
  * Right-anchored slide-over shell shared by the filter and AI-summary drawers.
- * Owns the modal mechanics — body scroll-lock, focus capture/restore,
- * Escape-to-close, backdrop — and the header/body/footer structure, while the
- * content and footer are supplied by the caller.
+ * Owns the modal mechanics — a native modal dialog (inert page behind,
+ * Escape-to-close), body scroll-lock, focus capture/restore, backdrop — and the
+ * header/body/footer structure, while the content and footer are supplied by
+ * the caller.
  *
  * Gating on `open` mounts the panel fresh each time it opens (so caller state
  * resets) and keeps the caller's body hooks from running while closed.
@@ -54,6 +55,7 @@ function DrawerPanel({
   onClose,
   children,
 }: DrawerPanelProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<Element | null>(document.activeElement);
   const titleId = useId();
@@ -73,40 +75,33 @@ function DrawerPanel({
     };
   }, []);
 
-  useEffect(() => {
+  // Open before the first paint; a dialog without `open` renders hidden.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
     panelRef.current?.focus();
     return () => {
+      // Leave modal state first: the page behind is inert and refuses focus.
+      dialog?.close();
       const target = previousFocusRef.current;
       if (target instanceof HTMLElement) target.focus();
     };
   }, []);
 
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    }
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-
   return (
-    <div class={bem("")} role="presentation">
+    <dialog
+      ref={dialogRef}
+      class={bem("")}
+      aria-labelledby={titleId}
+      // Escape arrives as `cancel`. Not `close`, which the cleanup's close() also fires.
+      onCancel={onClose}
+    >
       <div
         class={bem("backdrop")}
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <aside
-        ref={panelRef}
-        class={bem("panel")}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-      >
+      <aside ref={panelRef} class={bem("panel")} tabIndex={-1}>
         <header class={bem("header")}>
           <div class={bem("heading")}>
             <div class={bem("titlerow")}>
@@ -124,6 +119,6 @@ function DrawerPanel({
 
         {footer}
       </aside>
-    </div>
+    </dialog>
   );
 }

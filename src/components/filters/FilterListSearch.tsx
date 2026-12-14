@@ -181,7 +181,7 @@ export function FilterListSearch({
           onKeyDown={(e) => {
             // Escape clears the search before it closes the drawer.
             if (e.key === "Escape" && query !== "") {
-              e.stopPropagation();
+              e.preventDefault();
               changeQuery("");
             }
           }}
