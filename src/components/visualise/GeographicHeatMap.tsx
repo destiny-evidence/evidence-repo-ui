@@ -320,7 +320,8 @@ function HeatMap({
   function handleKeyDown(e: KeyboardEvent) {
     const countryCode = countryOf(e.target);
     if (!countryCode) return;
-    const step = ARROW_STEPS[e.key];
+    const modified = e.altKey || e.ctrlKey || e.metaKey;
+    const step = modified ? undefined : ARROW_STEPS[e.key];
     if (step) {
       e.preventDefault();
       const next = order[order.indexOf(countryCode) + step];

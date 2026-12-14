@@ -310,6 +310,16 @@ describe("GeographicHeatMap", () => {
       expect(france).toHaveAttribute("tabindex", "-1");
     });
 
+    test("arrow keys held with a modifier are left to the browser", async () => {
+      await renderMap({ KE: 25, FR: 50, GI: 1 });
+      const france = await screen.findByRole("button", { name: /^France/ });
+      france.focus();
+      for (const modifier of ["metaKey", "ctrlKey", "altKey"]) {
+        expect(fireEvent.keyDown(france, { key: "ArrowRight", [modifier]: true })).toBe(true);
+        expect(france).toHaveFocus();
+      }
+    });
+
     test("the map tells screen readers how to move around it", async () => {
       await renderMap({ KE: 25 });
       expect(await screen.findByRole("group", { name: "References by country" })).toHaveAccessibleDescription(
