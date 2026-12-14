@@ -51,6 +51,11 @@ vi.mock("@/services/export/export", () => ({
   exportReferencesToExcel: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/services/export/risExport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/export/risExport")>()),
+  downloadReferenceListPdf: vi.fn().mockResolvedValue(undefined),
+}));
+
 // useVocabulary is mocked so we don't fire real fetches at the stubbed
 // VITE_ESEA_VOCABULARY_URL during tests. The default below leaves the hook
 // loading, so Refine is disabled and on a bare browse load the meta bar holding
@@ -77,6 +82,7 @@ import {
   getSearchExport,
 } from "@/services/apiClient";
 import { useVocabulary } from "@/hooks/useVocabulary";
+import { downloadReferenceListPdf } from "@/services/export/risExport";
 import { findCommunity } from "@/services/communities";
 import type { Community } from "@/types/models";
 import { makeVocabResult } from "../fixtures";
@@ -1192,6 +1198,37 @@ describe("SearchPage", () => {
         },
         "jsonl",
       );
+    });
+
+    describe("reference-list PDF links back to the search only when there is one", () => {
+      async function exportReferenceList() {
+        mockBoth({ results: makeResult(47, ["r1"]) });
+        stubCompletedExport(false);
+        renderSearchPage();
+        await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
+        openAndExport(/reference list/i);
+        await waitFor(() => expect(downloadReferenceListPdf).toHaveBeenCalledTimes(1));
+        return vi.mocked(downloadReferenceListPdf).mock.calls[0][2];
+      }
+
+      beforeEach(() => vi.mocked(downloadReferenceListPdf).mockClear());
+
+      test("browse: no origin link", async () => {
+        const meta = await exportReferenceList();
+        expect(meta).toMatchObject({ originUrl: null, selection: false });
+      });
+
+      test("browse with only the community's default year range: no origin link", async () => {
+        history.replaceState(null, "", "/destiny");
+        const meta = await exportReferenceList();
+        expect(meta.originUrl).toBeNull();
+      });
+
+      test("search: links to it", async () => {
+        history.replaceState(null, "", "/esea?q=phonics");
+        const meta = await exportReferenceList();
+        expect(meta.originUrl).toContain("q=phonics");
+      });
     });
 
     test("selecting Excel exports as JSONL", async () => {

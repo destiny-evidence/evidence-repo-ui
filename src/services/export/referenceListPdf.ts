@@ -21,8 +21,11 @@ import {
   TEXT_TERTIARY,
   ACCENT,
   BORDER,
+  ORIGIN_LINK_LABEL,
   registerFonts,
   renderApaEntry,
+  resolveOriginUrl,
+  originLead,
 } from "./pdfShared.ts";
 
 const PAGE_MARGIN = 48;
@@ -36,17 +39,13 @@ export interface ReferenceListMeta {
   title: string;
   /** Optional context line under the title (search terms / community). */
   subtitle?: string | null;
-  /** Absolute or relative URL the list was generated from, for the header link. */
+  /**
+   * Absolute or relative URL of the search the list came from, for the header
+   * link. Leave unset when there was no search (a plain browse).
+   */
   originUrl?: string | null;
-}
-
-function resolveOriginUrl(originUrl: string | null | undefined): string | null {
-  if (!originUrl) return null;
-  try {
-    return new URL(originUrl, window.location.href).href;
-  } catch {
-    return null;
-  }
+  /** The list is a hand-picked selection, not the whole search. */
+  selection?: boolean;
 }
 
 /**
@@ -119,12 +118,12 @@ export async function buildReferenceListPdf(
       doc.addPage();
       y = PAGE_MARGIN;
     }
-    const prefix = `${metaPrefix} from `;
+    const prefix = `${metaPrefix} ${originLead(meta.selection ?? false)}`;
     doc.text(prefix, PAGE_MARGIN, y, { baseline: "top" });
     const px = PAGE_MARGIN + doc.getTextWidth(prefix);
     setColor(ACCENT);
-    doc.text("this search", px, y, { baseline: "top" });
-    const lw = doc.getTextWidth("this search");
+    doc.text(ORIGIN_LINK_LABEL, px, y, { baseline: "top" });
+    const lw = doc.getTextWidth(ORIGIN_LINK_LABEL);
     doc.setDrawColor(ACCENT[0], ACCENT[1], ACCENT[2]);
     doc.setLineWidth(0.4);
     doc.line(px, y + 8.5 * 1.05, px + lw, y + 8.5 * 1.05);

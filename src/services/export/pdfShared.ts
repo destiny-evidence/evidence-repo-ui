@@ -165,3 +165,20 @@ export function renderApaEntry(
   }
   return y + lineHeight;
 }
+
+/** Resolve a (possibly relative) origin URL to the absolute href a PDF link needs. */
+export function resolveOriginUrl(originUrl: string | null | undefined): string | null {
+  if (!originUrl) return null;
+  try {
+    return new URL(originUrl, window.location.href).href;
+  } catch {
+    return null;
+  }
+}
+
+export const ORIGIN_LINK_LABEL = "this search";
+
+/** Words before the header's "this search" link. */
+export function originLead(selection: boolean): string {
+  return selection ? "from a selection in " : "from ";
+}

@@ -1,4 +1,4 @@
-import { describe, test, expect } from "vitest";
+import { describe, test, expect, vi, beforeEach } from "vitest";
 import {
   buildSummaryFilename,
   buildSummaryPdf,
@@ -7,11 +7,15 @@ import {
 import { MOCK_SUMMARY } from "@/services/summariserMock";
 import type { SummariseResponse } from "@/services/summariser";
 import { useDiskFonts } from "./diskFonts";
+import { pdfText, textBeforeSearchLink } from "./recordPdfText";
+
+vi.mock("jspdf", async (io) => (await import("./recordPdfText")).recordingJsPdf(io));
 
 const context = {
   terms: ["Afghanistan", "Cost-effectiveness"],
   count: { count: 15, is_lower_bound: false },
   countNoun: "references",
+  selection: false,
 };
 
 describe("coverageNoteText", () => {
@@ -90,6 +94,9 @@ describe("buildSummaryFilename", () => {
 
 describe("buildSummaryPdf", () => {
   useDiskFonts();
+  beforeEach(() => {
+    pdfText.length = 0;
+  });
 
   test("renders the fixture, embeds the font and clickable links", async () => {
     const doc = await buildSummaryPdf(MOCK_SUMMARY, context, "/hpv?q=hpv");
@@ -107,7 +114,22 @@ describe("buildSummaryPdf", () => {
       `${window.location.origin}/hpv/references/${MOCK_SUMMARY.papers[0].paper}`,
     );
     expect(pdf).toContain("q=hpv"); // the resolved "this search" link
+    expect(textBeforeSearchLink()).toMatch(/Generated .+ from $/);
     expect(pdf).toContain("/Dest"); // inline [n] → claim jumps
+  });
+
+  test("drops the search link when there is no origin URL", async () => {
+    const doc = await buildSummaryPdf(MOCK_SUMMARY, context, null);
+    const pdf = new TextDecoder("latin1").decode(
+      new Uint8Array(doc.output("arraybuffer") as ArrayBuffer),
+    );
+    expect(pdf).not.toContain("/URI");
+    expect(pdfText).not.toContain("this search");
+  });
+
+  test("says a selection came from within the search", async () => {
+    await buildSummaryPdf(MOCK_SUMMARY, { ...context, selection: true }, "/hpv?q=hpv");
+    expect(textBeforeSearchLink()).toMatch(/Generated .+ from a selection in $/);
   });
 
   test("omits record links when the origin URL carries no community slug", async () => {

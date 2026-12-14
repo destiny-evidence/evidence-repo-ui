@@ -29,6 +29,8 @@ export interface AiSummaryContext {
   count: SearchResultTotal;
   /** The community's plural noun for evidence items ("references", …). */
   countNoun: string;
+  /** A hand-picked selection was summarised, not the whole search. */
+  selection: boolean;
 }
 
 export interface AiSummaryInput {

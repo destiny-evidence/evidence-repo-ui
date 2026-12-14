@@ -562,7 +562,10 @@ function SearchPageInner({ community }: { community: Community }) {
       referenceListMeta: {
         title: "Reference list",
         subtitle,
-        originUrl: buildSearchUrl(community.slug, params),
+        originUrl: hasActiveSearch(withoutDefaults(community, params))
+          ? buildSearchUrl(community.slug, params)
+          : null,
+        selection: selected,
       },
     });
   }
@@ -614,6 +617,7 @@ function SearchPageInner({ community }: { community: Community }) {
           ? { count: selectionCount, is_lower_bound: false }
           : aiTotal,
         countNoun: community.copy.countNoun,
+        selection: summariseSelection,
       },
       originUrl: buildSearchUrl(community.slug, params),
     });

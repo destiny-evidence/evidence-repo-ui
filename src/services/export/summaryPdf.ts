@@ -36,8 +36,11 @@ import {
   WARNING_BORDER,
   BORDER,
   WHITE,
+  ORIGIN_LINK_LABEL,
   registerFonts,
   renderApaEntry,
+  resolveOriginUrl,
+  originLead,
 } from "./pdfShared.ts";
 
 const SKIP_REASON_TEXT: Record<SkipReason, string> = {
@@ -107,15 +110,6 @@ export function buildSummaryFilename(
 /** App-relative path to an absolute href — a PDF's link annotations need one. */
 function absoluteUrl(path: string): string {
   return new URL(path, window.location.href).href;
-}
-
-/** Resolve the summary's (possibly relative) origin URL to an absolute href. */
-function resolveOriginUrl(originUrl: string | null): string {
-  try {
-    return absoluteUrl(originUrl ?? "");
-  } catch {
-    return window.location.href;
-  }
 }
 
 const PAGE_MARGIN = 48;
@@ -372,16 +366,19 @@ export async function buildSummaryPdf(
     month: "long",
     day: "numeric",
   });
-  const genPrefix = `Generated ${generated} from `;
+  const origin = resolveOriginUrl(originUrl);
+  const genPrefix = origin
+    ? `Generated ${generated} ${originLead(context.selection)}`
+    : `Generated ${generated}`;
   doc.setFont(FONT_SANS, "normal");
   doc.setFontSize(8.5);
   setColor(TEXT_TERTIARY);
   ensureSpace(8.5 * 1.4);
   doc.text(genPrefix, PAGE_MARGIN, y, { baseline: "top" });
-  const prefixW = doc.getTextWidth(genPrefix);
-  drawLink("this search", resolveOriginUrl(originUrl), PAGE_MARGIN + prefixW, {
-    size: 8.5,
-  });
+  if (origin) {
+    const prefixW = doc.getTextWidth(genPrefix);
+    drawLink(ORIGIN_LINK_LABEL, origin, PAGE_MARGIN + prefixW, { size: 8.5 });
+  }
   y += 8.5 * 1.4 + 12;
 
   // ── Disclaimer banner ─────────────────────────────────────────────────

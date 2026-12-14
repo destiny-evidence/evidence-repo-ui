@@ -24,6 +24,7 @@ const context = {
   terms: ["Afghanistan", "Cost-effectiveness"],
   count: { count: 15, is_lower_bound: false },
   countNoun: "references",
+  selection: false,
 };
 
 function makeAi(
