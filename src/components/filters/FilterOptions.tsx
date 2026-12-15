@@ -1,4 +1,5 @@
-import { useState } from "preact/hooks";
+import { useId, useState } from "preact/hooks";
+import { AccessibleDescription } from "@/components/common/AccessibleDescription";
 import { Tooltip } from "../common/Tooltip";
 import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
@@ -73,6 +74,7 @@ export function FilterOptionRow({
   // An empty row with a definition stays focusable, so keyboard users can read it.
   const emptyWithDefinition = isEmpty && !!labelTooltip;
   const [tipOpen, tipHandlers] = useKeyboardTooltip();
+  const descriptionId = useId();
   const hasCount = count !== undefined && count > 0;
   // The checkbox is the row's only Tab stop, so its focus shows every note.
   const focusTip = [labelTooltip, hasCount ? countTooltip : undefined]
@@ -103,38 +105,42 @@ export function FilterOptionRow({
     </span>
   );
   return (
-    <label class={rowClass}>
-      <input
-        class="filter-options__checkbox"
-        type="checkbox"
-        checked={checked}
-        indeterminate={indeterminate && !checked}
-        disabled={isEmpty && !emptyWithDefinition}
-        aria-disabled={emptyWithDefinition ? "true" : undefined}
-        onClick={emptyWithDefinition ? (e) => e.preventDefault() : undefined}
-        onChange={onToggle}
-        {...tipHandlers}
-      />
-      {altLabel ? (
-        // One flex item: the name, and the alternate label that matched on its own line.
-        <span>
-          {named}{" "}
-          <span class="filter-options__alt-label">
-            Matches: <MatchedText text={altLabel} term={highlight} />
+    <>
+      <label class={rowClass}>
+        <input
+          class="filter-options__checkbox"
+          type="checkbox"
+          checked={checked}
+          indeterminate={indeterminate && !checked}
+          disabled={isEmpty && !emptyWithDefinition}
+          aria-disabled={emptyWithDefinition ? "true" : undefined}
+          onClick={emptyWithDefinition ? (e) => e.preventDefault() : undefined}
+          onChange={onToggle}
+          aria-describedby={focusTip ? descriptionId : undefined}
+          {...tipHandlers}
+        />
+        {altLabel ? (
+          // One flex item: the name, and the alternate label that matched on its own line.
+          <span>
+            {named}{" "}
+            <span class="filter-options__alt-label">
+              Matches: <MatchedText text={altLabel} term={highlight} />
+            </span>
           </span>
-        </span>
-      ) : (
-        named
-      )}
-      {countNode && (
-        <span class="filter-options__count-slot">
-          {countTooltip ? (
-            <Tooltip text={countTooltip}>{countNode}</Tooltip>
-          ) : (
-            countNode
-          )}
-        </span>
-      )}
-    </label>
+        ) : (
+          named
+        )}
+        {countNode && (
+          <span class="filter-options__count-slot">
+            {countTooltip ? (
+              <Tooltip text={countTooltip}>{countNode}</Tooltip>
+            ) : (
+              countNode
+            )}
+          </span>
+        )}
+      </label>
+      {focusTip && <AccessibleDescription id={descriptionId} text={focusTip} />}
+    </>
   );
 }

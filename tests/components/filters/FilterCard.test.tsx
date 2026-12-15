@@ -136,7 +136,18 @@ describe("FilterCard", () => {
     const header = screen.getByRole("button", { name: /Document type/ });
     vi.spyOn(header, "matches").mockReturnValue(true);
     fireEvent.focus(header);
-    expect(screen.getByText("Types of publications.")).toBeInTheDocument();
+    expect(document.querySelector(".tooltip__bubble")).toHaveTextContent("Types of publications.");
+  });
+
+  test("the title tooltip is the header's accessible description", () => {
+    render(
+      <Card title="Document type" titleTooltip="Types of publications.">
+        <div>child</div>
+      </Card>,
+    );
+    expect(
+      screen.getByRole("button", { name: /^Document type/ }),
+    ).toHaveAccessibleDescription("Types of publications.");
   });
 
   test("the first Escape hides a keyboard-opened title tooltip, the next closes the drawer", () => {
@@ -149,7 +160,7 @@ describe("FilterCard", () => {
     vi.spyOn(header, "matches").mockReturnValue(true);
     fireEvent.focus(header);
     expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(false);
-    expect(screen.queryByText("Types of publications.")).toBeNull();
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
     expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(true);
   });
 
@@ -162,7 +173,7 @@ describe("FilterCard", () => {
     const header = screen.getByRole("button", { name: /Document type/ });
     vi.spyOn(header, "matches").mockReturnValue(false);
     fireEvent.focus(header);
-    expect(screen.queryByText("Types of publications.")).toBeNull();
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
   });
 
   test("renders no tooltip when titleTooltip is omitted", () => {

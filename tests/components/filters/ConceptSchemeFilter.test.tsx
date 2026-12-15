@@ -152,7 +152,23 @@ describe("ConceptSchemeFilter", () => {
     const checkbox = screen.getByLabelText("Journal Article");
     vi.spyOn(checkbox, "matches").mockReturnValue(true);
     fireEvent.focus(checkbox);
-    expect(screen.getByText(JOURNAL_DEFINITION)).toBeInTheDocument();
+    expect(document.querySelector(".tooltip__bubble")).toHaveTextContent(JOURNAL_DEFINITION);
+  });
+
+  test("a checkbox's definition is its accessible description, not part of its name", () => {
+    render(
+      <ConceptSchemeFilter
+        scheme={SCHEME}
+        state={emptyConceptSchemeState()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Journal Article" }),
+    ).toHaveAccessibleDescription(JOURNAL_DEFINITION);
+    expect(
+      screen.getByRole("checkbox", { name: "Thesis/Dissertation" }),
+    ).not.toHaveAttribute("aria-describedby");
   });
 
   test("the first Escape hides a focused checkbox's definition, the next closes the drawer", () => {
@@ -167,7 +183,7 @@ describe("ConceptSchemeFilter", () => {
     vi.spyOn(checkbox, "matches").mockReturnValue(true);
     fireEvent.focus(checkbox);
     expect(fireEvent.keyDown(checkbox, { key: "Escape" })).toBe(false);
-    expect(screen.queryByText(JOURNAL_DEFINITION)).toBeNull();
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
     expect(fireEvent.keyDown(checkbox, { key: "Escape" })).toBe(true);
   });
 });
@@ -360,6 +376,23 @@ describe("ConceptSchemeFilter (hierarchical)", () => {
     const bubbles = container.querySelectorAll(".tooltip__bubble");
     expect(bubbles).toHaveLength(1);
     expect(bubbles[0]).toHaveTextContent(
+      "Getting children into school. Results you'd see if you toggled this concept.",
+    );
+  });
+
+  test("a parent row's description carries its count note once a count shows", () => {
+    const access = { ...OUTCOME_SCHEME_FIXTURE.topConcepts[0], definition: "Getting children into school." };
+    render(
+      <ConceptSchemeFilter
+        scheme={{ ...OUTCOME_SCHEME_FIXTURE, topConcepts: [access] }}
+        state={emptyConceptSchemeState()}
+        counts={new Map([[URI_ACCESS, 774]])}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /^Access to Education/ }),
+    ).toHaveAccessibleDescription(
       "Getting children into school. Results you'd see if you toggled this concept.",
     );
   });

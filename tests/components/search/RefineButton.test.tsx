@@ -50,6 +50,20 @@ describe("RefineButton", () => {
     expect(tooltip?.getAttribute("data-tooltip")).toBe("Loading filters…");
   });
 
+  test("a disabled button's reason is its accessible description", () => {
+    render(
+      <RefineButton
+        count={0}
+        disabled
+        disabledReason="Loading filters…"
+        onClick={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Refine" }),
+    ).toHaveAccessibleDescription("Loading filters…");
+  });
+
   test("no Tooltip wrapper when enabled, even if reason is provided", () => {
     const { container } = render(
       <RefineButton

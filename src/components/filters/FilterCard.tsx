@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useId, useRef } from "preact/hooks";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/common/icons";
+import { AccessibleDescription } from "@/components/common/AccessibleDescription";
 import { Tooltip } from "@/components/common/Tooltip";
 import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
@@ -32,6 +33,7 @@ export function FilterCard({
   const [tipOpen, tipHandlers] = useKeyboardTooltip();
   const cardRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const descriptionId = useId();
   const showSummary = !!summary;
 
   function toggle() {
@@ -62,6 +64,7 @@ export function FilterCard({
         {...tipHandlers}
         aria-expanded={expanded}
         aria-controls={panelId}
+        aria-describedby={titleTooltip ? descriptionId : undefined}
       >
         <Tooltip text={titleTooltip} open={tipOpen}>
           <span
@@ -77,6 +80,7 @@ export function FilterCard({
         {showSummary && (
           <span class="filter-card__summary">{summary}</span>
         )}
+        {titleTooltip && <AccessibleDescription id={descriptionId} text={titleTooltip} />}
         <span class="filter-card__arrow" aria-hidden="true">
           {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </span>
