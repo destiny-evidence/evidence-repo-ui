@@ -19,17 +19,16 @@ export function RefineButton({
     <button
       type="button"
       class="refine-btn"
-      onClick={onClick}
-      disabled={disabled}
+      // aria-disabled, not disabled: the button stays focusable, so keyboard
+      // users can reach the tooltip saying why.
+      aria-disabled={disabled ? "true" : undefined}
+      onClick={disabled ? undefined : onClick}
     >
       <FilterIcon size={14} />
       <span class="refine-btn__label">Refine</span>
       {count > 0 && <span class="refine-btn__count">{count}</span>}
     </button>
   );
-  // Tooltip wrapper lives outside the disabled <button> so the bubble still
-  // appears on hover even though the disabled button itself can't receive
-  // pointer/focus events in all browsers.
   return disabled && disabledReason
     ? <Tooltip text={disabledReason}>{button}</Tooltip>
     : button;

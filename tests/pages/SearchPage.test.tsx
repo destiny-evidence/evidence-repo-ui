@@ -1161,7 +1161,7 @@ describe("SearchPage", () => {
       await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
 
       const refine = screen.getByRole("button", { name: /Refine/ });
-      expect((refine as HTMLButtonElement).disabled).toBe(true);
+      expect(refine).toHaveAttribute("aria-disabled", "true");
     });
   });
 

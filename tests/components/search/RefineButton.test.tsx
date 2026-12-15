@@ -26,10 +26,14 @@ describe("RefineButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  test("applies the disabled attribute when disabled", () => {
-    render(<RefineButton count={0} disabled onClick={() => {}} />);
+  test("a disabled button stays focusable, marked aria-disabled, and ignores clicks", () => {
+    const onClick = vi.fn();
+    render(<RefineButton count={0} disabled onClick={onClick} />);
     const btn = screen.getByRole("button", { name: /Refine/ });
-    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn).not.toBeDisabled();
+    fireEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   test("wraps the button in a Tooltip when disabled with a reason", () => {
