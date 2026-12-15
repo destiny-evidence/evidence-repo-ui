@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import "./Tooltip.css";
 
 interface TooltipProps {
@@ -39,7 +39,25 @@ function TooltipTrigger({
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
-  const shown = active || open;
+  const [dismissed, setDismissed] = useState(false);
+  const wanted = active || open;
+  // A dismissal lasts until hover, focus and `open` have all ended.
+  if (dismissed && !wanted) setDismissed(false);
+  const shown = wanted && !dismissed;
+
+  // Escape dismisses the bubble (WCAG 1.4.13). Listened for on the document, since a hovered
+  // trigger rarely has focus, and skipped when the focused control has already handled it.
+  useEffect(() => {
+    if (!shown) return;
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Prevented, so a menu or the drawer doesn't also act on this Escape.
+      e.preventDefault();
+      setDismissed(true);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [shown]);
 
   // showPopover() lifts the bubble into the top layer, where it escapes every
   // ancestor's overflow and stacking context (drawer/map scroll boxes) without
