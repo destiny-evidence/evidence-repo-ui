@@ -91,6 +91,7 @@ function TooltipTrigger({
     bubble.dataset.placement = above ? "above" : "below";
     // Keep the tail over the trigger when the bubble is clamped to the edge.
     bubble.style.setProperty("--tail-x", `${centerX - left}px`);
+    bubble.style.setProperty("--gap", `${GAP}px`);
   }, [shown, text]);
 
   return (
@@ -110,6 +111,12 @@ function TooltipTrigger({
           class="tooltip__bubble"
           popover="manual"
           aria-hidden="true"
+          // The bubble sits inside its trigger's label or button; keep its clicks
+          // from ticking or pressing them.
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
         >
           {text}
         </div>
