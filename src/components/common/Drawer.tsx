@@ -30,9 +30,9 @@ interface DrawerProps {
 /**
  * Right-anchored slide-over shell shared by the filter and AI-summary drawers.
  * Owns the modal mechanics — a native modal dialog (inert page behind,
- * Escape-to-close), body scroll-lock, focus capture/restore, backdrop — and the
- * header/body/footer structure, while the content and footer are supplied by
- * the caller.
+ * Escape-to-close, focus placed and returned by the browser), body scroll-lock,
+ * backdrop — and the header/body/footer structure, while the content and footer
+ * are supplied by the caller.
  *
  * Gating on `open` mounts the panel fresh each time it opens (so caller state
  * resets) and keeps the caller's body hooks from running while closed.
@@ -56,8 +56,6 @@ function DrawerPanel({
   children,
 }: DrawerPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
-  const previousFocusRef = useRef<Element | null>(document.activeElement);
   const titleId = useId();
 
   // Shared `drawer__x` class plus an optional `${block}__x` companion.
@@ -79,13 +77,8 @@ function DrawerPanel({
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
-    panelRef.current?.focus();
-    return () => {
-      // Leave modal state first: the page behind is inert and refuses focus.
-      dialog?.close();
-      const target = previousFocusRef.current;
-      if (target instanceof HTMLElement) target.focus();
-    };
+    // Close, not just unmount: closing is what returns focus to the opener.
+    return () => dialog?.close();
   }, []);
 
   return (
@@ -101,7 +94,7 @@ function DrawerPanel({
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <aside ref={panelRef} class={bem("panel")} tabIndex={-1}>
+      <aside class={bem("panel")}>
         <header class={bem("header")}>
           <div class={bem("heading")}>
             <div class={bem("titlerow")}>

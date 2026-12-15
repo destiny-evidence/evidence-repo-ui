@@ -257,33 +257,13 @@ describe("FilterDrawer", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  test("focus lands on the dialog panel when opened", () => {
-    const { container } = renderDrawer();
-    const panel = container.querySelector(".filter-drawer__panel");
-    expect(panel).not.toBeNull();
-    expect(document.activeElement).toBe(panel);
-  });
-
-  test("returns focus to the previously-focused element on close", () => {
-    document.body.innerHTML = '<button id="trigger">open</button>';
-    const trigger = document.getElementById("trigger") as HTMLButtonElement;
-    trigger.focus();
-    expect(document.activeElement).toBe(trigger);
-    // As in a browser, an open modal dialog leaves the page behind it unfocusable.
-    const focus = trigger.focus.bind(trigger);
-    trigger.focus = () => {
-      if (!document.querySelector("dialog[open]")) focus();
-    };
-
+  test("closes its dialog when the drawer closes, so the browser returns focus", () => {
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close");
     const { rerender } = renderDrawer();
-    expect(document.activeElement).not.toBe(trigger);
-
+    const dialog = screen.getByRole("dialog");
     rerender({ open: false });
-    expect(document.activeElement).toBe(trigger);
-
-    // Tidy up so the next test starts with a fresh body.
-    cleanup();
-    document.body.innerHTML = "";
+    expect(close.mock.contexts).toEqual([dialog]);
+    close.mockRestore();
   });
 
   test("locks body scroll while open and restores prior value on close", () => {
