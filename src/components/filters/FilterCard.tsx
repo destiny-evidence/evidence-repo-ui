@@ -33,6 +33,7 @@ export function FilterCard({
   const [tipOpen, tipHandlers] = useKeyboardTooltip();
   const cardRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const titleId = useId();
   const descriptionId = useId();
   const showSummary = !!summary;
 
@@ -68,6 +69,7 @@ export function FilterCard({
       >
         <Tooltip text={titleTooltip} open={tipOpen}>
           <span
+            id={titleId}
             class={
               titleTooltip
                 ? "filter-card__title filter-card__title--has-tooltip"
@@ -85,7 +87,14 @@ export function FilterCard({
           {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </span>
       </button>
-      <div id={panelId} class="filter-card__panel" hidden={!expanded}>
+      <div
+        id={panelId}
+        class="filter-card__panel"
+        hidden={!expanded}
+        // Named by the title alone, so a screen reader landing on an option hears its scheme.
+        role="group"
+        aria-labelledby={titleId}
+      >
         {children}
       </div>
     </div>

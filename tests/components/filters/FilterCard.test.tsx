@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from "vitest";
 import type { ComponentProps } from "preact";
 import { useState } from "preact/hooks";
-import { render, screen, fireEvent } from "@testing-library/preact";
+import { render, screen, fireEvent, within } from "@testing-library/preact";
 import { FilterCard } from "@/components/filters/FilterCard";
 
 // Stands in for FilterCardList, which owns each card's open state in the app.
@@ -137,6 +137,20 @@ describe("FilterCard", () => {
     vi.spyOn(header, "matches").mockReturnValue(true);
     fireEvent.focus(header);
     expect(document.querySelector(".tooltip__bubble")).toHaveTextContent("Types of publications.");
+  });
+
+  test("its options form a group named after the card's title", () => {
+    render(
+      <Card title="Document type" summary="2 selected">
+        <input type="checkbox" aria-label="Journal Article" />
+      </Card>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Document type/ }));
+    expect(
+      within(screen.getByRole("group", { name: "Document type" })).getByRole("checkbox", {
+        name: "Journal Article",
+      }),
+    ).toBeInTheDocument();
   });
 
   test("the title tooltip is the header's accessible description", () => {
