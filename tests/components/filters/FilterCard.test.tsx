@@ -139,6 +139,20 @@ describe("FilterCard", () => {
     expect(screen.getByText("Types of publications.")).toBeInTheDocument();
   });
 
+  test("the first Escape hides a keyboard-opened title tooltip, the next closes the drawer", () => {
+    render(
+      <Card title="Document type" titleTooltip="Types of publications.">
+        <div>child</div>
+      </Card>,
+    );
+    const header = screen.getByRole("button", { name: /Document type/ });
+    vi.spyOn(header, "matches").mockReturnValue(true);
+    fireEvent.focus(header);
+    expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(false);
+    expect(screen.queryByText("Types of publications.")).toBeNull();
+    expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(true);
+  });
+
   test("keeps the title tooltip closed when the header is focused by a click", () => {
     render(
       <Card title="Document type" titleTooltip="Types of publications.">

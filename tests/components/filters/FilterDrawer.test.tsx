@@ -888,7 +888,7 @@ describe("FilterDrawer search", () => {
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("Escape clears the search first, then is left to close the drawer", () => {
+  test("the first Escape clears the search, the next closes the drawer", () => {
     const { container } = renderDrawer();
     searchFilters("journal");
     const box = filterSearchBox();

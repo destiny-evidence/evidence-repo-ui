@@ -39,10 +39,14 @@
   cursor: not-allowed;
 }
 
+/* Matches the natively disabled checkboxes beside it. */
+.filter-options__checkbox[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
 .filter-options__label--has-tooltip {
   text-decoration: underline dotted;
   text-underline-offset: 2px;
-  outline: none;
 }
 
 /* The count may sit inside a tooltip trigger, so right-alignment lives on
@@ -63,7 +67,6 @@
   text-decoration: underline dotted;
   text-underline-offset: 2px;
   cursor: help;
-  outline: none;
 }
 
 .filter-options__count.is-updating {

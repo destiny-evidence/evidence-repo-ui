@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useId, useRef, useState } from "preact/hooks";
+import { useId, useRef } from "preact/hooks";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/common/icons";
 import { Tooltip } from "@/components/common/Tooltip";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
 import "./FilterCard.css";
 
@@ -28,7 +29,7 @@ export function FilterCard({
   onFocusWithin,
   children,
 }: FilterCardProps) {
-  const [focused, setFocused] = useState(false);
+  const [tipOpen, tipHandlers] = useKeyboardTooltip();
   const cardRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const showSummary = !!summary;
@@ -58,13 +59,11 @@ export function FilterCard({
         class="filter-card__header"
         type="button"
         onClick={toggle}
-        // Keyboard focus only; a click would pin the tooltip open after the pointer leaves.
-        onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
-        onBlur={() => setFocused(false)}
+        {...tipHandlers}
         aria-expanded={expanded}
         aria-controls={panelId}
       >
-        <Tooltip text={titleTooltip} open={focused}>
+        <Tooltip text={titleTooltip} open={tipOpen}>
           <span
             class={
               titleTooltip
