@@ -567,12 +567,12 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
 
     // An axis change rescopes the counts to 0 while it is still selected.
     rerender(<Controlled counts={zeroed} />);
-    expect(finance().disabled).toBe(false);
+    fireEvent.click(finance());
+    expect(finance().checked).toBe(false);
 
     // De-selecting must not strand the user: re-ticking is the undo.
     fireEvent.click(finance());
-    expect(finance().checked).toBe(false);
-    expect(finance().disabled).toBe(false);
+    expect(finance().checked).toBe(true);
   });
 
   test("count > 0 renders normally regardless of selection", () => {
