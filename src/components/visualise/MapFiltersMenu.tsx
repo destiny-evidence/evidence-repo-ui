@@ -121,14 +121,16 @@ export function MapFiltersMenu({
         aria-controls={panelId}
         onClick={() => setOpen(!open)}
       >
-        <FilterIcon size={14} />
-        <span class="refine-btn__label">Filters</span>
-        {count > 0 && <span class="refine-btn__count">{count}</span>}
-        <span
-          class={`export-button__caret${open ? " is-open" : ""}`}
-          aria-hidden="true"
-        >
-          <ChevronDownIcon size={12} />
+        <span class="refine-btn__body">
+          <FilterIcon size={14} />
+          <span class="refine-btn__label">Filters</span>
+          {count > 0 && <span class="refine-btn__count">{count}</span>}
+          <span
+            class={`export-button__caret${open ? " is-open" : ""}`}
+            aria-hidden="true"
+          >
+            <ChevronDownIcon size={12} />
+          </span>
         </span>
       </button>
 

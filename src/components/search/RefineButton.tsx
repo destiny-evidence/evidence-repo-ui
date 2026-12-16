@@ -2,6 +2,7 @@ import { useId } from "preact/hooks";
 import { AccessibleDescription } from "@/components/common/AccessibleDescription";
 import { Tooltip } from "@/components/common/Tooltip";
 import { FilterIcon } from "@/components/common/icons";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import "./RefineButton.css";
 
 interface RefineButtonProps {
@@ -17,9 +18,10 @@ export function RefineButton({
   disabledReason,
   onClick,
 }: RefineButtonProps) {
+  const [tipOpen, tipHandlers] = useKeyboardTooltip();
   const descriptionId = useId();
   const reason = disabled ? disabledReason : undefined;
-  const button = (
+  return (
     <button
       type="button"
       class="refine-btn"
@@ -27,15 +29,19 @@ export function RefineButton({
       // users can reach the tooltip saying why.
       aria-disabled={disabled ? "true" : undefined}
       onClick={disabled ? undefined : onClick}
+      {...tipHandlers}
       aria-describedby={reason ? descriptionId : undefined}
     >
-      <FilterIcon size={14} />
-      <span class="refine-btn__label">Refine</span>
-      {count > 0 && <span class="refine-btn__count">{count}</span>}
+      {/* Inside the button, so it keeps focus when the reason goes; the body
+          carries the padding, so the whole button is the hover target. */}
+      <Tooltip text={reason} open={tipOpen}>
+        <span class="refine-btn__body">
+          <FilterIcon size={14} />
+          <span class="refine-btn__label">Refine</span>
+          {count > 0 && <span class="refine-btn__count">{count}</span>}
+        </span>
+      </Tooltip>
       {reason && <AccessibleDescription id={descriptionId} text={reason} />}
     </button>
   );
-  return reason
-    ? <Tooltip text={reason}>{button}</Tooltip>
-    : button;
 }

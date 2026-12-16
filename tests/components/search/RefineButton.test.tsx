@@ -36,7 +36,7 @@ describe("RefineButton", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  test("wraps the button in a Tooltip when disabled with a reason", () => {
+  test("keyboard focus shows the reason, which stays while the pointer comes and goes", () => {
     const { container } = render(
       <RefineButton
         count={0}
@@ -45,9 +45,16 @@ describe("RefineButton", () => {
         onClick={() => {}}
       />,
     );
-    const tooltip = container.querySelector(".tooltip");
-    expect(tooltip).not.toBeNull();
-    expect(tooltip?.getAttribute("data-tooltip")).toBe("Loading filters…");
+    const btn = screen.getByRole("button", { name: "Refine" });
+    vi.spyOn(btn, "matches").mockReturnValue(true);
+    fireEvent.focus(btn);
+    const bubble = () => document.querySelector(".tooltip__bubble");
+    expect(bubble()).toHaveTextContent("Loading filters…");
+
+    const trigger = container.querySelector(".tooltip")!;
+    fireEvent.mouseEnter(trigger);
+    fireEvent.mouseLeave(trigger);
+    expect(bubble()).toHaveTextContent("Loading filters…");
   });
 
   test("a disabled button's reason is its accessible description", () => {
