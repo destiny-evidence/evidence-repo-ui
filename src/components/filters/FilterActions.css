@@ -44,7 +44,8 @@
   border-color: var(--color-accent-hover);
 }
 
-.filter-actions__btn--apply[aria-disabled="true"] {
+.filter-actions__btn:disabled,
+.filter-actions__btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
