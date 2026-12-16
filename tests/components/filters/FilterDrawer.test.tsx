@@ -156,17 +156,21 @@ describe("FilterDrawer", () => {
     ).toBeNull();
   });
 
-  test("opens with Show results disabled when nothing is selected", () => {
-    renderDrawer();
+  test("opens with Show results disabled but focusable, and a click does nothing", () => {
+    const onApply = vi.fn();
+    renderDrawer({ onApply });
     const apply = screen.getByRole("button", { name: "Show results" });
-    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    expect(apply).toHaveAttribute("aria-disabled", "true");
+    expect(apply).not.toBeDisabled();
+    fireEvent.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   test("toggling a concept enables Show results", () => {
     renderDrawer();
     fireEvent.click(screen.getByLabelText("Journal Article"));
     const apply = screen.getByRole("button", { name: "Show results" });
-    expect((apply as HTMLButtonElement).disabled).toBe(false);
+    expect(apply).not.toHaveAttribute("aria-disabled");
   });
 
   test("Show results fires onApply with one OR-group per scheme", () => {
@@ -213,10 +217,7 @@ describe("FilterDrawer", () => {
       (screen.getByLabelText("Journal Article") as HTMLInputElement).checked,
     ).toBe(false);
     // Update Results re-greys because the draft is back to equal-to-applied.
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     // And Reset does not bubble out to Cancel.
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -284,10 +285,7 @@ describe("FilterDrawer", () => {
       (screen.getByLabelText("Educational Outcomes and Learning") as HTMLInputElement)
         .checked,
     ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("toggling away from a hydrated selection enables Show results", () => {
@@ -296,10 +294,7 @@ describe("FilterDrawer", () => {
       appliedConceptFilters: [[URI_LEARNING]],
     });
     fireEvent.click(screen.getByLabelText("Educational Outcomes and Learning"));
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+    expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
   });
 
   test("renders facet counts on schemes that have no selection", () => {
@@ -448,10 +443,7 @@ describe("FilterDrawer", () => {
         (screen.getByLabelText("Germany") as HTMLInputElement).checked,
       ).toBe(true);
       // No change vs applied → Show results stays disabled.
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("Reset clears both scheme and country drafts", () => {
@@ -501,19 +493,13 @@ describe("FilterDrawer", () => {
       expect(startYearInput().value).toBe("2010");
       expect(endYearInput().value).toBe("2020");
       // Hydrated draft equals applied → Show results stays disabled.
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("editing a year enables Show results", () => {
       renderDrawer({ schemes: [] });
       fireEvent.input(startYearInput(), { target: { value: "1990" } });
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
+      expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
     });
 
     test("applying a one-sided range emits undefined for the missing side", () => {
@@ -540,10 +526,7 @@ describe("FilterDrawer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /start year must not exceed end year/i,
       );
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("non-numeric end year flags an error and blocks Show results", () => {
@@ -553,10 +536,7 @@ describe("FilterDrawer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /end year must be a 4-digit number/i,
       );
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("Reset clears year inputs alongside facet drafts", () => {
@@ -752,9 +732,7 @@ describe("World Bank income group filter integration", () => {
       expandOnMountFilters: ["wbIncomeGroup"],
     });
     expect((screen.getByLabelText(/^Low income/) as HTMLInputElement).checked).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("Reset all clears the income group draft along with the others", () => {
@@ -955,7 +933,7 @@ describe("FilterDrawer search", () => {
     expect(start).toBeVisible();
     expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
     expect(screen.getByLabelText(/^Kenya/)).toBeChecked();
-    expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
     act(() => filterSearchBox().focus());
     expect(cardTitles(container)).toEqual(["Country"]);
   });

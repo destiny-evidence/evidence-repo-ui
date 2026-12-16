@@ -76,7 +76,7 @@ function columnSelect() {
   return screen.getByLabelText("Columns (x)") as HTMLSelectElement;
 }
 function showResults() {
-  return screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement;
+  return screen.getByRole("button", { name: "Show results" });
 }
 
 describe("MapConfigPanel", () => {
@@ -172,20 +172,20 @@ describe("MapConfigPanel", () => {
 
   test("Show results is disabled until something changes", () => {
     renderPanel();
-    expect(showResults().disabled).toBe(true);
+    expect(showResults()).toHaveAttribute("aria-disabled", "true");
   });
 
   test("changing an axis enables Show results", () => {
     renderPanel();
     fireEvent.change(rowSelect(), { target: { value: AXIS_COUNTRIES } });
     expect(rowSelect().value).toBe(AXIS_COUNTRIES);
-    expect(showResults().disabled).toBe(false);
+    expect(showResults()).not.toHaveAttribute("aria-disabled");
   });
 
   test("toggling a filter enables Show results", () => {
     renderPanel();
     fireEvent.click(screen.getByLabelText("Journal Article"));
-    expect(showResults().disabled).toBe(false);
+    expect(showResults()).not.toHaveAttribute("aria-disabled");
   });
 
   test("Show results applies the drafted axes and filters together", () => {
@@ -227,7 +227,7 @@ describe("MapConfigPanel", () => {
       (screen.getByLabelText("Journal Article") as HTMLInputElement).checked,
     ).toBe(false);
     // Back to equal-to-applied → Show results re-greys.
-    expect(showResults().disabled).toBe(true);
+    expect(showResults()).toHaveAttribute("aria-disabled", "true");
   });
 
   test("the income group card follows the flag and its selection is applied and reset", () => {
@@ -237,7 +237,7 @@ describe("MapConfigPanel", () => {
       expandOnMountFilters: ["wbIncomeGroup"],
     });
     fireEvent.click(screen.getByLabelText(/^Low income/));
-    expect(showResults().disabled).toBe(false);
+    expect(showResults()).not.toHaveAttribute("aria-disabled");
     fireEvent.click(showResults());
     expect(onApply.mock.calls[0][0].filters).toMatchObject({ wbIncomeGroupIds: ["LIC"] });
 
@@ -270,7 +270,7 @@ describe("MapConfigPanel", () => {
     expect(rowSelect().value).toBe(axisToken(AXES.row));
     expect(columnSelect().value).toBe(axisToken(AXES.column));
     // Defaults differ from applied, so the reset draft is dirty.
-    expect(showResults().disabled).toBe(false);
+    expect(showResults()).not.toHaveAttribute("aria-disabled");
   });
 
   test("hydrates the axis drafts from appliedAxes (independent of defaults)", () => {
@@ -501,7 +501,7 @@ describe("vocabulary not yet available", () => {
     expect(screen.queryByLabelText("Journal Article")).toBeNull();
     // Clean on arrival: the applied filter can't be shown, but it isn't
     // counted as dropped either.
-    expect(showResults().disabled).toBe(true);
+    expect(showResults()).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.change(rowSelect(), { target: { value: AXIS_COUNTRIES } });
     fireEvent.click(showResults());
@@ -512,7 +512,7 @@ describe("vocabulary not yet available", () => {
     const onApply = vi.fn();
     renderPanel({ schemes: null, appliedConceptFilters: [[URI_JOURNAL]], onApply });
     fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
-    expect(showResults().disabled).toBe(false);
+    expect(showResults()).not.toHaveAttribute("aria-disabled");
     fireEvent.click(showResults());
     expect(onApply.mock.calls[0][0].filters.conceptFilters).toEqual([]);
   });
@@ -521,6 +521,6 @@ describe("vocabulary not yet available", () => {
     renderPanel({ schemes: [] });
     expect(screen.getByLabelText("Rows (y)")).toBeInTheDocument();
     expect(screen.getByText("Publication year")).toBeInTheDocument();
-    expect(showResults().disabled).toBe(true);
+    expect(showResults()).toHaveAttribute("aria-disabled", "true");
   });
 });

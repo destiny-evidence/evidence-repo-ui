@@ -23,8 +23,10 @@ export function FilterActions({ onReset, onApply, applyDisabled }: FilterActions
       <button
         type="button"
         class="filter-actions__btn filter-actions__btn--apply"
-        onClick={onApply}
-        disabled={applyDisabled}
+        // aria-disabled, not disabled: it stays in the Tab order, so keyboard and
+        // screen-reader users still find it.
+        aria-disabled={applyDisabled ? "true" : undefined}
+        onClick={applyDisabled ? undefined : onApply}
       >
         Show results
       </button>

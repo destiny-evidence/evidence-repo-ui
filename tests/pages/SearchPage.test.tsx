@@ -1148,10 +1148,7 @@ describe("SearchPage", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
 
       await waitFor(() => expect(learning().checked).toBe(false));
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("Refine is disabled while vocabulary is loading", async () => {
