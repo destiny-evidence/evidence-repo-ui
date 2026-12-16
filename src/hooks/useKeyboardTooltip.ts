@@ -8,7 +8,7 @@ export function useKeyboardTooltip() {
   const [open, setOpen] = useState(false);
   const handlers = {
     onFocus: (e: FocusEvent) =>
-      setOpen(e.currentTarget instanceof Element && e.currentTarget.matches(":focus-visible")),
+      setOpen(e.target instanceof Element && e.target.matches(":focus-visible")),
     onBlur: () => setOpen(false),
   };
   return [open, handlers] as const;

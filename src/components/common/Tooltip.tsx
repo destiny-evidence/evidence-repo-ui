@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import "./Tooltip.css";
 
 interface TooltipProps {
@@ -11,7 +12,7 @@ interface TooltipProps {
 }
 
 /**
- * Wrap a trigger element to show a hover/focus tooltip with the given text.
+ * Wrap a trigger element to show a hover/keyboard-focus tooltip with the given text.
  * The trigger inside is responsible for its own cursor, tabIndex, and focus
  * outline; this component only provides the bubble.
  */
@@ -38,9 +39,10 @@ function TooltipTrigger({
 }) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, focusHandlers] = useKeyboardTooltip();
   const [dismissed, setDismissed] = useState(false);
-  const wanted = active || open;
+  const wanted = hovered || focused || open;
   // A dismissal lasts until hover, focus and `open` have all ended.
   if (dismissed && !wanted) setDismissed(false);
   const shown = wanted && !dismissed;
@@ -99,10 +101,10 @@ function TooltipTrigger({
       ref={triggerRef}
       class="tooltip"
       data-tooltip={text}
-      onMouseEnter={() => setActive(true)}
-      onMouseLeave={() => setActive(false)}
-      onFocusCapture={() => setActive(true)}
-      onBlurCapture={() => setActive(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={focusHandlers.onFocus}
+      onBlurCapture={focusHandlers.onBlur}
     >
       {children}
       {shown && (

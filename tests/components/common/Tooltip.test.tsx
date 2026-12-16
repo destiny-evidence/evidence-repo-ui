@@ -49,7 +49,7 @@ describe("Tooltip", () => {
     expect(screen.queryByText("bubble text")).not.toBeInTheDocument();
   });
 
-  test("shows the bubble when the trigger is focused and hides it on blur", () => {
+  test("shows the bubble when the trigger gets keyboard focus and hides it on blur", () => {
     render(
       <Tooltip text="focus text">
         <button type="button">click</button>
@@ -57,11 +57,49 @@ describe("Tooltip", () => {
     );
     const button = screen.getByRole("button");
 
-    fireEvent.focus(button);
+    act(() => button.focus());
     expect(screen.getByText("focus text")).toBeInTheDocument();
 
-    fireEvent.blur(button);
+    act(() => button.blur());
     expect(screen.queryByText("focus text")).not.toBeInTheDocument();
+  });
+
+  test("the bubble stays while either hover or keyboard focus remains", () => {
+    const { container } = render(
+      <Tooltip text="tip">
+        <button type="button">click</button>
+      </Tooltip>,
+    );
+    const wrap = container.querySelector(".tooltip")!;
+    const button = screen.getByRole("button");
+
+    act(() => button.focus());
+    fireEvent.mouseEnter(wrap);
+    fireEvent.mouseLeave(wrap);
+    expect(screen.getByText("tip")).toBeInTheDocument();
+
+    fireEvent.mouseEnter(wrap);
+    act(() => button.blur());
+    expect(screen.getByText("tip")).toBeInTheDocument();
+
+    fireEvent.mouseLeave(wrap);
+    expect(screen.queryByText("tip")).not.toBeInTheDocument();
+  });
+
+  test("focus from a click doesn't hold the bubble open once the pointer leaves", () => {
+    const { container } = render(
+      <Tooltip text="tip">
+        <button type="button">click</button>
+      </Tooltip>,
+    );
+    const wrap = container.querySelector(".tooltip")!;
+    const button = screen.getByRole("button");
+    vi.spyOn(button, "matches").mockReturnValue(false);
+
+    fireEvent.mouseEnter(wrap);
+    act(() => button.focus());
+    fireEvent.mouseLeave(wrap);
+    expect(screen.queryByText("tip")).not.toBeInTheDocument();
   });
 
   test("Escape hides a hovered bubble, and that Escape goes no further", () => {
@@ -102,15 +140,27 @@ describe("Tooltip", () => {
     expect(screen.getByText("bubble text")).toBeInTheDocument();
   });
 
-  test("one Escape closes a bubble that is both held open and hovered", () => {
-    const { container } = render(
-      <Tooltip text="held" open>
+  test("a dismissal lasts until hover, keyboard focus and open have all ended", () => {
+    const tree = (open: boolean) => (
+      <Tooltip text="held" open={open}>
         <button type="button">click</button>
-      </Tooltip>,
+      </Tooltip>
     );
-    fireEvent.mouseEnter(container.querySelector(".tooltip")!);
-    expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(false);
+    const { container, rerender } = render(tree(true));
+    const wrap = container.querySelector(".tooltip")!;
+    const button = screen.getByRole("button");
+    fireEvent.mouseEnter(wrap);
+    act(() => button.focus());
+
+    expect(fireEvent.keyDown(button, { key: "Escape" })).toBe(false);
     expect(screen.queryByText("held")).not.toBeInTheDocument();
+    fireEvent.mouseLeave(wrap);
+    act(() => button.blur());
+    expect(screen.queryByText("held")).not.toBeInTheDocument();
+
+    rerender(tree(false));
+    rerender(tree(true));
+    expect(screen.getByText("held")).toBeInTheDocument();
   });
 
   test("a dismissed bubble shows again on the next hover", () => {
