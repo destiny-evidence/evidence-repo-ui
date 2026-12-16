@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, fireEvent, cleanup } from "@testing-library/preact";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/preact";
 
 // Module-level mock so FilterDrawer's internal facet-count fetch is inert
 // across the suite; individual tests set the return when they care.
@@ -239,6 +239,12 @@ describe("FilterDrawer", () => {
       screen.getByRole("dialog", { name: "Refine the evidence" }),
     ]);
     showModal.mockRestore();
+  });
+
+  test("screen readers don't announce its panel as a sidebar", () => {
+    renderDrawer();
+    // jsdom takes any header for the page's own, even inside a <section>, so that is checked in a browser.
+    expect(within(screen.getByRole("dialog")).queryByRole("complementary")).toBeNull();
   });
 
   test("closing the dialog with Escape fires onCancel", () => {

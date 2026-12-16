@@ -94,7 +94,9 @@ function DrawerPanel({
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <aside class={bem("panel")}>
+      {/* A section, not an aside or a div: screen readers would call an aside a sidebar, and
+          with a div they would take this header and footer for the page's own. */}
+      <section class={bem("panel")}>
         <header class={bem("header")}>
           <div class={bem("heading")}>
             <div class={bem("titlerow")}>
@@ -111,7 +113,7 @@ function DrawerPanel({
         <div class={bem("body")}>{children}</div>
 
         {footer}
-      </aside>
+      </section>
     </dialog>
   );
 }
