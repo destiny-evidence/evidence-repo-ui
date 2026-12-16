@@ -29,6 +29,7 @@
   left: 0;
   transform: translateX(-50%);
   z-index: 2000; /* matters only where the top layer is unavailable */
+  pointer-events: none;
   background: var(--tooltip-bg);
   color: var(--tooltip-color);
   padding: var(--tooltip-padding);
@@ -46,23 +47,6 @@
   text-transform: none;
   letter-spacing: normal;
   box-shadow: var(--shadow-md);
-}
-
-/* Spans the gap to the trigger, so the pointer can cross onto the bubble (WCAG 1.4.13). */
-.tooltip__bubble::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: var(--gap);
-}
-
-.tooltip__bubble[data-placement="above"]::before {
-  top: 100%;
-}
-
-.tooltip__bubble[data-placement="below"]::before {
-  bottom: 100%;
 }
 
 .tooltip__bubble::after {

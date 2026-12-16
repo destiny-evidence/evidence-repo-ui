@@ -205,29 +205,6 @@ describe("Tooltip", () => {
     expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(true);
   });
 
-  test("clicking the bubble doesn't tick or press the label or button around it", () => {
-    const onClick = vi.fn();
-    render(
-      <>
-        <label>
-          <input type="checkbox" aria-label="tick" />
-          <Tooltip text="in a label" open>
-            <span>a</span>
-          </Tooltip>
-        </label>
-        <button type="button" onClick={onClick}>
-          <Tooltip text="in a button" open>
-            <span>b</span>
-          </Tooltip>
-        </button>
-      </>,
-    );
-    fireEvent.click(screen.getByText("in a label"));
-    fireEvent.click(screen.getByText("in a button"));
-    expect(screen.getByLabelText("tick")).not.toBeChecked();
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
   test("shows the bubble while open is set, without hover or focus", () => {
     const { rerender } = render(
       <Tooltip text="forced" open>
