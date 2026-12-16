@@ -171,7 +171,7 @@ describe("ConceptSchemeFilter", () => {
     ).not.toHaveAttribute("aria-describedby");
   });
 
-  test("the first Escape hides a focused checkbox's definition, the next closes the drawer", () => {
+  test("the first Escape hides a focused checkbox's definition, the second is left for the drawer", () => {
     render(
       <ConceptSchemeFilter
         scheme={SCHEME}

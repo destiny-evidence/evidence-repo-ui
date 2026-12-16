@@ -164,7 +164,7 @@ describe("FilterCard", () => {
     ).toHaveAccessibleDescription("Types of publications.");
   });
 
-  test("the first Escape hides a keyboard-opened title tooltip, the next closes the drawer", () => {
+  test("the first Escape hides a keyboard-opened title tooltip, the second is left for the drawer", () => {
     render(
       <Card title="Document type" titleTooltip="Types of publications.">
         <div>child</div>

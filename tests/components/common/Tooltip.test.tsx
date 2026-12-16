@@ -140,6 +140,25 @@ describe("Tooltip", () => {
     expect(screen.getByText("bubble text")).toBeInTheDocument();
   });
 
+  test("one Escape hides every bubble showing, and a second is left for the page", () => {
+    const { container } = render(
+      <>
+        <Tooltip text="held" open>
+          <span>a</span>
+        </Tooltip>
+        <Tooltip text="hovered">
+          <span>b</span>
+        </Tooltip>
+      </>,
+    );
+    fireEvent.mouseEnter(container.querySelectorAll(".tooltip")[1]);
+    expect(container.querySelectorAll(".tooltip__bubble")).toHaveLength(2);
+
+    expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(false);
+    expect(container.querySelectorAll(".tooltip__bubble")).toHaveLength(0);
+    expect(fireEvent.keyDown(document, { key: "Escape" })).toBe(true);
+  });
+
   test("a dismissal lasts until hover, keyboard focus and open have all ended", () => {
     const tree = (open: boolean) => (
       <Tooltip text="held" open={open}>

@@ -27,6 +27,9 @@ export function Tooltip({ text, open = false, children }: TooltipProps) {
 
 const GAP = 8; // px between the trigger and the bubble
 const MARGIN = 8; // px the bubble keeps from the viewport edges
+// Escape events a tooltip has used. Other bubbles still act on these, so one press
+// hides every bubble showing.
+const tooltipEscapes = new WeakSet<Event>();
 
 function TooltipTrigger({
   text,
@@ -52,9 +55,10 @@ function TooltipTrigger({
   useEffect(() => {
     if (!shown) return;
     const dismiss = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || (e.defaultPrevented && !tooltipEscapes.has(e))) return;
       // Prevented, so a menu or the drawer doesn't also act on this Escape.
       e.preventDefault();
+      tooltipEscapes.add(e);
       setDismissed(true);
     };
     document.addEventListener("keydown", dismiss);
