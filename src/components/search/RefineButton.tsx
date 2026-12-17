@@ -32,8 +32,8 @@ export function RefineButton({
       {...tipHandlers}
       aria-describedby={reason ? descriptionId : undefined}
     >
-      {/* Inside the button, so it keeps focus when the reason goes; the body
-          carries the padding, so the whole button is the hover target. */}
+      {/* Always inside the button, so toggling `disabled` doesn't remount it and drop focus.
+          The body carries the padding, so the whole button is the hover target. */}
       <Tooltip text={reason} open={tipOpen}>
         <span class="refine-btn__body">
           <FilterIcon size={14} />
