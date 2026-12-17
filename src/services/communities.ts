@@ -187,16 +187,16 @@ const COMMUNITIES: Community[] = [
     ],
     externalResources: [
       {
-        title: "Report v5 November 2026",
+        title: "Report v6 December 2026",
         description:
           "The methods used and results for this repository version.",
-        href: "https://aliveevidence.org/wp-content/uploads/2026/11/HPV-repo-report-v5.0.pdf",
+        href: "https://aliveevidence.org/wp-content/uploads/2026/12/HPV_Repo_Report_v6_18112026.pdf",
       },
       {
-        title: "Protocol v5 November 2026",
+        title: "Protocol v6 December 2026",
         description:
           "The scope, eligibility criteria and planned methods for maintaining the repository.",
-        href: "https://aliveevidence.org/wp-content/uploads/2026/11/HPV-repo-protocol-v5.0.pdf",
+        href: "https://aliveevidence.org/wp-content/uploads/2026/12/HPV-repo-protocol-v6.pdf",
       },
       {
         title: "HPV Taxonomy v2.3",
