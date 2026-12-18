@@ -71,7 +71,7 @@ describe("RefineButton", () => {
     ).toHaveAccessibleDescription("Loading filters…");
   });
 
-  test("no Tooltip wrapper when enabled, even if reason is provided", () => {
+  test("no Tooltip wrapper or description when enabled, even if reason is provided", () => {
     const { container } = render(
       <RefineButton
         count={0}
@@ -80,6 +80,7 @@ describe("RefineButton", () => {
       />,
     );
     expect(container.querySelector(".tooltip")).toBeNull();
+    expect(screen.getByRole("button", { name: "Refine" })).not.toHaveAttribute("aria-describedby");
   });
 
   test("no Tooltip wrapper when disabled without a reason", () => {
