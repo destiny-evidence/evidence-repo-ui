@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/preact";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/preact";
 import Router from "preact-router";
 import { SearchPage } from "@/pages/SearchPage";
 import {
@@ -1151,20 +1151,23 @@ describe("SearchPage", () => {
       window.dispatchEvent(new PopStateEvent("popstate"));
 
       await waitFor(() => expect(learning().checked).toBe(false));
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
-    test("Refine is disabled while vocabulary is loading", async () => {
+    test("Refine is disabled while vocabulary is loading, and keeps focus once it loads", async () => {
       mockVocab.mockReturnValue(makeVocabResult({ loading: true }));
       mockBoth({ results: makeResult(120, ["r1"]) });
-      renderSearchPage();
+      const { rerender } = renderSearchPage();
       await waitFor(() => expect(screen.getByText("Title r1")).toBeInTheDocument());
 
       const refine = screen.getByRole("button", { name: /Refine/ });
-      expect((refine as HTMLButtonElement).disabled).toBe(true);
+      expect(refine).toHaveAttribute("aria-disabled", "true");
+      act(() => refine.focus());
+
+      mockVocab.mockReturnValue(vocabWith([OUTCOME_SCHEME_FIXTURE]));
+      rerender(searchPageTree());
+      expect(refine).not.toHaveAttribute("aria-disabled");
+      expect(refine).toHaveFocus();
     });
   });
 

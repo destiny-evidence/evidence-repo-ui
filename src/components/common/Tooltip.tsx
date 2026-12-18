@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import "./Tooltip.css";
 
 interface TooltipProps {
@@ -11,7 +12,7 @@ interface TooltipProps {
 }
 
 /**
- * Wrap a trigger element to show a hover/focus tooltip with the given text.
+ * Wrap a trigger element to show a hover/keyboard-focus tooltip with the given text.
  * The trigger inside is responsible for its own cursor, tabIndex, and focus
  * outline; this component only provides the bubble.
  */
@@ -26,6 +27,9 @@ export function Tooltip({ text, open = false, children }: TooltipProps) {
 
 const GAP = 8; // px between the trigger and the bubble
 const MARGIN = 8; // px the bubble keeps from the viewport edges
+// Escape events a tooltip has used. Other bubbles still act on these, so one press
+// hides every bubble showing.
+const tooltipEscapes = new WeakSet<Event>();
 
 function TooltipTrigger({
   text,
@@ -38,8 +42,28 @@ function TooltipTrigger({
 }) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(false);
-  const shown = active || open;
+  const [hovered, setHovered] = useState(false);
+  const { open: focused, triggerProps } = useKeyboardTooltip();
+  const [dismissed, setDismissed] = useState(false);
+  const wanted = hovered || focused || open;
+  // A dismissal lasts until hover, focus and `open` have all ended.
+  if (dismissed && !wanted) setDismissed(false);
+  const shown = wanted && !dismissed;
+
+  // Escape dismisses the bubble (WCAG 1.4.13). Listened for on the document, since a hovered
+  // trigger rarely has focus, and skipped when the focused control has already handled it.
+  useEffect(() => {
+    if (!shown) return;
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || (e.defaultPrevented && !tooltipEscapes.has(e))) return;
+      // Prevented, so a menu or the drawer doesn't also act on this Escape.
+      e.preventDefault();
+      tooltipEscapes.add(e);
+      setDismissed(true);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [shown]);
 
   // showPopover() lifts the bubble into the top layer, where it escapes every
   // ancestor's overflow and stacking context (drawer/map scroll boxes) without
@@ -80,10 +104,10 @@ function TooltipTrigger({
       ref={triggerRef}
       class="tooltip"
       data-tooltip={text}
-      onMouseEnter={() => setActive(true)}
-      onMouseLeave={() => setActive(false)}
-      onFocusCapture={() => setActive(true)}
-      onBlurCapture={() => setActive(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={triggerProps.onFocus}
+      onBlurCapture={triggerProps.onBlur}
     >
       {children}
       {shown && (

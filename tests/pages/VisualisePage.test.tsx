@@ -1912,10 +1912,7 @@ describe("VisualisePage config panel hydration", () => {
       (screen.getByLabelText("Secondary") as HTMLInputElement).checked,
     ).toBe(true);
     // Clean on arrival: the panel can't drop the filter without a user edit.
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("a vocabulary failure keeps the panel usable and carries the URL's concept filter through", () => {
@@ -1924,10 +1921,7 @@ describe("VisualisePage config panel hydration", () => {
 
     expect(screen.getByText(/Concept filters couldn't be loaded/)).toBeInTheDocument();
     expect(screen.getByLabelText("Rows (y)")).toBeInTheDocument();
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 

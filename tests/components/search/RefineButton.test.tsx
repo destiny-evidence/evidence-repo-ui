@@ -26,13 +26,17 @@ describe("RefineButton", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  test("applies the disabled attribute when disabled", () => {
-    render(<RefineButton count={0} disabled onClick={() => {}} />);
+  test("a disabled button stays focusable, marked aria-disabled, and ignores clicks", () => {
+    const onClick = vi.fn();
+    render(<RefineButton count={0} disabled onClick={onClick} />);
     const btn = screen.getByRole("button", { name: /Refine/ });
-    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn).not.toBeDisabled();
+    fireEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
   });
 
-  test("wraps the button in a Tooltip when disabled with a reason", () => {
+  test("keyboard focus shows the reason, which stays while the pointer comes and goes", () => {
     const { container } = render(
       <RefineButton
         count={0}
@@ -41,12 +45,33 @@ describe("RefineButton", () => {
         onClick={() => {}}
       />,
     );
-    const tooltip = container.querySelector(".tooltip");
-    expect(tooltip).not.toBeNull();
-    expect(tooltip?.getAttribute("data-tooltip")).toBe("Loading filters…");
+    const btn = screen.getByRole("button", { name: "Refine" });
+    vi.spyOn(btn, "matches").mockReturnValue(true);
+    fireEvent.focus(btn);
+    const bubble = () => document.querySelector(".tooltip__bubble");
+    expect(bubble()).toHaveTextContent("Loading filters…");
+
+    const trigger = container.querySelector(".tooltip")!;
+    fireEvent.mouseEnter(trigger);
+    fireEvent.mouseLeave(trigger);
+    expect(bubble()).toHaveTextContent("Loading filters…");
   });
 
-  test("no Tooltip wrapper when enabled, even if reason is provided", () => {
+  test("a disabled button's reason is its accessible description", () => {
+    render(
+      <RefineButton
+        count={0}
+        disabled
+        disabledReason="Loading filters…"
+        onClick={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Refine" }),
+    ).toHaveAccessibleDescription("Loading filters…");
+  });
+
+  test("no Tooltip wrapper or description when enabled, even if reason is provided", () => {
     const { container } = render(
       <RefineButton
         count={0}
@@ -55,6 +80,7 @@ describe("RefineButton", () => {
       />,
     );
     expect(container.querySelector(".tooltip")).toBeNull();
+    expect(screen.getByRole("button", { name: "Refine" })).not.toHaveAttribute("aria-describedby");
   });
 
   test("no Tooltip wrapper when disabled without a reason", () => {

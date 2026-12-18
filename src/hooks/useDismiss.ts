@@ -24,16 +24,18 @@ export function useDismiss(
       if (ignore?.(e.target as Node)) return;
       setOpen(false);
     }
+    // On window, which receives an event after the document, so an open tooltip handles
+    // Escape first. Skipped when something has already handled it.
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setOpen(false);
       triggerRef.current?.focus({ preventScroll: true });
     }
     document.addEventListener("click", onDocClick);
-    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("click", onDocClick);
-      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, setOpen, containerRef, triggerRef, ignore]);
 }

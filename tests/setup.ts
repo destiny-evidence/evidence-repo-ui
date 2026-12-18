@@ -37,6 +37,14 @@ vi.stubGlobal("scrollTo", () => {});
 // simulate a small one.
 vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media }));
 
+// jsdom has no showModal() or close(), and its stylesheet hides a dialog without `open`.
+HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+  this.open = false;
+};
+
 const defaultTokenParsed = () => ({
   name: "Test User",
   preferred_username: "testuser",

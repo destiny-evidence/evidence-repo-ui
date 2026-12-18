@@ -137,6 +137,55 @@ describe("ConceptSchemeFilter", () => {
       1,
     );
   });
+
+  test("a definition shows while its checkbox has keyboard focus, with no Tab stop of its own", () => {
+    const { container } = render(
+      <ConceptSchemeFilter
+        scheme={SCHEME}
+        state={emptyConceptSchemeState()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      container.querySelector(".filter-options__label--has-tooltip"),
+    ).not.toHaveAttribute("tabindex");
+    const checkbox = screen.getByLabelText("Journal Article");
+    vi.spyOn(checkbox, "matches").mockReturnValue(true);
+    fireEvent.focus(checkbox);
+    expect(document.querySelector(".tooltip__bubble")).toHaveTextContent(JOURNAL_DEFINITION);
+  });
+
+  test("a checkbox's definition is its accessible description, not part of its name", () => {
+    render(
+      <ConceptSchemeFilter
+        scheme={SCHEME}
+        state={emptyConceptSchemeState()}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Journal Article" }),
+    ).toHaveAccessibleDescription(JOURNAL_DEFINITION);
+    expect(
+      screen.getByRole("checkbox", { name: "Thesis/Dissertation" }),
+    ).not.toHaveAttribute("aria-describedby");
+  });
+
+  test("the first Escape hides a focused checkbox's definition, the second is left for the drawer", () => {
+    render(
+      <ConceptSchemeFilter
+        scheme={SCHEME}
+        state={emptyConceptSchemeState()}
+        onChange={vi.fn()}
+      />,
+    );
+    const checkbox = screen.getByLabelText("Journal Article");
+    vi.spyOn(checkbox, "matches").mockReturnValue(true);
+    fireEvent.focus(checkbox);
+    expect(fireEvent.keyDown(checkbox, { key: "Escape" })).toBe(false);
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
+    expect(fireEvent.keyDown(checkbox, { key: "Escape" })).toBe(true);
+  });
 });
 
 const EDUCATION_FINANCE_DEFINITION =
@@ -307,6 +356,61 @@ describe("ConceptSchemeFilter (hierarchical)", () => {
     expect(leafCount?.closest("[data-tooltip]")).toBeNull();
   });
 
+  test("a parent row's keyboard focus shows its definition and count note in one bubble", () => {
+    const access = { ...OUTCOME_SCHEME_FIXTURE.topConcepts[0], definition: "Getting children into school." };
+    const scheme = { ...OUTCOME_SCHEME_FIXTURE, topConcepts: [access] };
+    const { container } = render(
+      <ConceptSchemeFilter
+        scheme={scheme}
+        state={emptyConceptSchemeState()}
+        counts={new Map([[URI_ACCESS, 774]])}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      container.querySelector(".filter-options__count--has-tooltip"),
+    ).not.toHaveAttribute("tabindex");
+    const checkbox = screen.getByLabelText(/^Access to Education/);
+    vi.spyOn(checkbox, "matches").mockReturnValue(true);
+    fireEvent.focus(checkbox);
+    const bubbles = container.querySelectorAll(".tooltip__bubble");
+    expect(bubbles).toHaveLength(1);
+    expect(bubbles[0]).toHaveTextContent(
+      "Getting children into school. Results you'd see if you toggled this concept.",
+    );
+  });
+
+  test("a parent row's description carries its count note once a count shows", () => {
+    const access = { ...OUTCOME_SCHEME_FIXTURE.topConcepts[0], definition: "Getting children into school." };
+    render(
+      <ConceptSchemeFilter
+        scheme={{ ...OUTCOME_SCHEME_FIXTURE, topConcepts: [access] }}
+        state={emptyConceptSchemeState()}
+        counts={new Map([[URI_ACCESS, 774]])}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("checkbox", { name: /^Access to Education/ }),
+    ).toHaveAccessibleDescription(
+      "Getting children into school. Results you'd see if you toggled this concept.",
+    );
+  });
+
+  test("a parent row's count note stays out of the focus bubble until a count is shown", () => {
+    const { container } = render(
+      <ConceptSchemeFilter
+        scheme={OUTCOME_SCHEME_FIXTURE}
+        state={emptyConceptSchemeState()}
+        onChange={vi.fn()}
+      />,
+    );
+    const checkbox = screen.getByLabelText(/^Access to Education/);
+    vi.spyOn(checkbox, "matches").mockReturnValue(true);
+    fireEvent.focus(checkbox);
+    expect(container.querySelector(".tooltip__bubble")).toBeNull();
+  });
+
   test("applies the is-updating class to counts while loading", () => {
     const counts = new Map<string, number>([[URI_ACCESS, 7]]);
     const { container } = render(
@@ -380,7 +484,7 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
   test("unselected concept with count=0 → disabled checkbox + row--empty class + no badge", () => {
     const counts = new Map<string, number>([
       [URI_ACCESS, 50],
-      [URI_EDUCATION_FINANCE, 0],
+      [URI_ENROLMENT, 0],
     ]);
     render(
       <ConceptSchemeFilter
@@ -390,15 +494,33 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
         onChange={vi.fn()}
       />,
     );
-    const financeInput = screen.getByLabelText<HTMLInputElement>(
-      /^Education Finance/,
+    const enrolmentInput = screen.getByLabelText<HTMLInputElement>(
+      /^Enrolment and Attendance/,
     );
-    expect(financeInput.disabled).toBe(true);
-    const financeRow = financeInput.closest("label")!;
-    expect(financeRow.className).toContain("filter-options__row--empty");
+    expect(enrolmentInput.disabled).toBe(true);
+    const enrolmentRow = enrolmentInput.closest("label")!;
+    expect(enrolmentRow.className).toContain("filter-options__row--empty");
     expect(
-      financeRow.querySelector(".filter-options__count"),
+      enrolmentRow.querySelector(".filter-options__count"),
     ).toBeNull();
+  });
+
+  test("an empty row with a definition stays focusable for it, but can't be ticked", () => {
+    const onChange = vi.fn();
+    render(
+      <ConceptSchemeFilter
+        scheme={OUTCOME_SCHEME_FIXTURE}
+        state={emptyConceptSchemeState()}
+        counts={new Map([[URI_ACCESS, 50], [URI_EDUCATION_FINANCE, 0]])}
+        onChange={onChange}
+      />,
+    );
+    const finance = screen.getByLabelText<HTMLInputElement>(/^Education Finance/);
+    expect(finance).not.toBeDisabled();
+    expect(finance).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(finance);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(finance.checked).toBe(false);
   });
 
   test("selected concept with count=0 → checkbox stays enabled, badge still hidden", () => {
@@ -445,12 +567,12 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
 
     // An axis change rescopes the counts to 0 while it is still selected.
     rerender(<Controlled counts={zeroed} />);
-    expect(finance().disabled).toBe(false);
+    fireEvent.click(finance());
+    expect(finance().checked).toBe(false);
 
     // De-selecting must not strand the user: re-ticking is the undo.
     fireEvent.click(finance());
-    expect(finance().checked).toBe(false);
-    expect(finance().disabled).toBe(false);
+    expect(finance().checked).toBe(true);
   });
 
   test("count > 0 renders normally regardless of selection", () => {
@@ -488,12 +610,12 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
         onChange={vi.fn()}
       />,
     );
-    const financeInput = screen.getByLabelText<HTMLInputElement>(
-      /^Education Finance/,
+    const enrolmentInput = screen.getByLabelText<HTMLInputElement>(
+      /^Enrolment and Attendance/,
     );
-    expect(financeInput.disabled).toBe(true);
+    expect(enrolmentInput.disabled).toBe(true);
     expect(
-      financeInput.closest("label")!.className,
+      enrolmentInput.closest("label")!.className,
     ).toContain("filter-options__row--empty");
   });
 
@@ -510,12 +632,12 @@ describe("ConceptSchemeFilter 0-count rendering", () => {
         onChange={vi.fn()}
       />,
     );
-    const financeInput = screen.getByLabelText<HTMLInputElement>(
-      /^Education Finance/,
+    const enrolmentInput = screen.getByLabelText<HTMLInputElement>(
+      /^Enrolment and Attendance/,
     );
-    expect(financeInput.disabled).toBe(true);
+    expect(enrolmentInput.disabled).toBe(true);
     expect(
-      financeInput.closest("label")!.className,
+      enrolmentInput.closest("label")!.className,
     ).toContain("filter-options__row--empty");
   });
 

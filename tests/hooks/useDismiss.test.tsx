@@ -2,6 +2,7 @@ import { describe, test, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/preact";
 import { useRef } from "preact/hooks";
 import { useDismiss } from "@/hooks/useDismiss";
+import { Tooltip } from "@/components/common/Tooltip";
 
 function Menu({ setOpen }: { setOpen: (open: boolean) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,6 +42,24 @@ describe("useDismiss", () => {
     render(<Menu setOpen={setOpen} />);
     fireEvent.click(screen.getByText("Vanish"));
     expect(setOpen).not.toHaveBeenCalled();
+  });
+
+  test("a tooltip hovered while the menu is open takes the first Escape", () => {
+    const setOpen = vi.fn();
+    render(
+      <>
+        <Menu setOpen={setOpen} />
+        <Tooltip text="tag note">
+          <span>tag</span>
+        </Tooltip>
+      </>,
+    );
+    fireEvent.mouseEnter(document.querySelector(".tooltip")!);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("tag note")).not.toBeInTheDocument();
+    expect(setOpen).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(setOpen).toHaveBeenCalledWith(false);
   });
 
   test("closes on Escape and returns focus to the trigger", () => {

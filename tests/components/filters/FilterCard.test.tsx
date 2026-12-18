@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from "vitest";
 import type { ComponentProps } from "preact";
 import { useState } from "preact/hooks";
-import { render, screen, fireEvent } from "@testing-library/preact";
+import { render, screen, fireEvent, within } from "@testing-library/preact";
 import { FilterCard } from "@/components/filters/FilterCard";
 
 // Stands in for FilterCardList, which owns each card's open state in the app.
@@ -136,7 +136,46 @@ describe("FilterCard", () => {
     const header = screen.getByRole("button", { name: /Document type/ });
     vi.spyOn(header, "matches").mockReturnValue(true);
     fireEvent.focus(header);
-    expect(screen.getByText("Types of publications.")).toBeInTheDocument();
+    expect(document.querySelector(".tooltip__bubble")).toHaveTextContent("Types of publications.");
+  });
+
+  test("its options form a group named after the card's title", () => {
+    render(
+      <Card title="Document type" summary="2 selected">
+        <input type="checkbox" aria-label="Journal Article" />
+      </Card>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Document type/ }));
+    expect(
+      within(screen.getByRole("group", { name: "Document type" })).getByRole("checkbox", {
+        name: "Journal Article",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  test("the title tooltip is the header's accessible description", () => {
+    render(
+      <Card title="Document type" titleTooltip="Types of publications.">
+        <div>child</div>
+      </Card>,
+    );
+    expect(
+      screen.getByRole("button", { name: /^Document type/ }),
+    ).toHaveAccessibleDescription("Types of publications.");
+  });
+
+  test("the first Escape hides a keyboard-opened title tooltip, the second is left for the drawer", () => {
+    render(
+      <Card title="Document type" titleTooltip="Types of publications.">
+        <div>child</div>
+      </Card>,
+    );
+    const header = screen.getByRole("button", { name: /Document type/ });
+    vi.spyOn(header, "matches").mockReturnValue(true);
+    fireEvent.focus(header);
+    expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(false);
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
+    expect(fireEvent.keyDown(header, { key: "Escape" })).toBe(true);
   });
 
   test("keeps the title tooltip closed when the header is focused by a click", () => {
@@ -148,7 +187,7 @@ describe("FilterCard", () => {
     const header = screen.getByRole("button", { name: /Document type/ });
     vi.spyOn(header, "matches").mockReturnValue(false);
     fireEvent.focus(header);
-    expect(screen.queryByText("Types of publications.")).toBeNull();
+    expect(document.querySelector(".tooltip__bubble")).toBeNull();
   });
 
   test("renders no tooltip when titleTooltip is omitted", () => {

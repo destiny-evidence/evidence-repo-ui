@@ -1,7 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useId, useRef, useState } from "preact/hooks";
+import { useId, useRef } from "preact/hooks";
 import { ChevronDownIcon, ChevronRightIcon } from "@/components/common/icons";
 import { Tooltip } from "@/components/common/Tooltip";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
 import "./FilterCard.css";
 
@@ -28,9 +29,10 @@ export function FilterCard({
   onFocusWithin,
   children,
 }: FilterCardProps) {
-  const [focused, setFocused] = useState(false);
+  const tip = useKeyboardTooltip(titleTooltip);
   const cardRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const titleId = useId();
   const showSummary = !!summary;
 
   function toggle() {
@@ -58,14 +60,13 @@ export function FilterCard({
         class="filter-card__header"
         type="button"
         onClick={toggle}
-        // Keyboard focus only; a click would pin the tooltip open after the pointer leaves.
-        onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
-        onBlur={() => setFocused(false)}
+        {...tip.triggerProps}
         aria-expanded={expanded}
         aria-controls={panelId}
       >
-        <Tooltip text={titleTooltip} open={focused}>
+        <Tooltip text={titleTooltip} open={tip.open}>
           <span
+            id={titleId}
             class={
               titleTooltip
                 ? "filter-card__title filter-card__title--has-tooltip"
@@ -78,11 +79,19 @@ export function FilterCard({
         {showSummary && (
           <span class="filter-card__summary">{summary}</span>
         )}
+        {tip.description}
         <span class="filter-card__arrow" aria-hidden="true">
           {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
         </span>
       </button>
-      <div id={panelId} class="filter-card__panel" hidden={!expanded}>
+      <div
+        id={panelId}
+        class="filter-card__panel"
+        hidden={!expanded}
+        // Named by the title alone, so a screen reader landing on an option hears its scheme.
+        role="group"
+        aria-labelledby={titleId}
+      >
         {children}
       </div>
     </div>

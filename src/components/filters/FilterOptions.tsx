@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Tooltip } from "../common/Tooltip";
+import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
 import "./FilterOptions.css";
 
@@ -69,65 +70,74 @@ export function FilterOptionRow({
   // 0 + unselected = guaranteed-empty pick → disable. Rows selected now or
   // earlier in this draft stay enabled, so un-ticking one is undoable.
   const isEmpty = count === 0 && !checked && !everSelected;
+  // An empty row with a definition stays focusable, so keyboard users can read it.
+  const emptyWithDefinition = isEmpty && !!labelTooltip;
+  const hasCount = count !== undefined && count > 0;
+  // The checkbox is the row's only Tab stop, so its focus shows every note.
+  const focusTip = [labelTooltip, hasCount ? countTooltip : undefined]
+    .filter(Boolean)
+    .join(" ");
+  const tip = useKeyboardTooltip(focusTip);
   const rowClass = `filter-options__row${
     isEmpty ? " filter-options__row--empty" : ""
   }`;
-  const labelNode = (
-    <span
-      class={`filter-options__label${
-        labelTooltip ? " filter-options__label--has-tooltip" : ""
-      }`}
-      tabIndex={labelTooltip ? 0 : undefined}
-    >
-      <MatchedText text={label} term={highlight} />
-    </span>
+  const named = (
+    <Tooltip text={tip.open ? focusTip : labelTooltip} open={tip.open}>
+      <span
+        class={`filter-options__label${
+          labelTooltip ? " filter-options__label--has-tooltip" : ""
+        }`}
+      >
+        <MatchedText text={label} term={highlight} />
+      </span>
+    </Tooltip>
   );
-  const named = labelTooltip ? (
-    <Tooltip text={labelTooltip}>{labelNode}</Tooltip>
-  ) : (
-    labelNode
-  );
-  const countNode = count !== undefined && count > 0 && (
+  const countNode = hasCount && (
     <span
       class={`filter-options__count${countsLoading ? " is-updating" : ""}${
         countTooltip ? " filter-options__count--has-tooltip" : ""
       }`}
       aria-label={`${countFormatter.format(count)} ${countNoun}`}
-      tabIndex={countTooltip ? 0 : undefined}
     >
       {countFormatter.format(count)}
     </span>
   );
   return (
-    <label class={rowClass}>
-      <input
-        class="filter-options__checkbox"
-        type="checkbox"
-        checked={checked}
-        indeterminate={indeterminate && !checked}
-        disabled={isEmpty}
-        onChange={onToggle}
-      />
-      {altLabel ? (
-        // One flex item: the name, and the alternate label that matched on its own line.
-        <span>
-          {named}{" "}
-          <span class="filter-options__alt-label">
-            Matches: <MatchedText text={altLabel} term={highlight} />
+    <>
+      <label class={rowClass}>
+        <input
+          class="filter-options__checkbox"
+          type="checkbox"
+          checked={checked}
+          indeterminate={indeterminate && !checked}
+          disabled={isEmpty && !emptyWithDefinition}
+          aria-disabled={emptyWithDefinition ? "true" : undefined}
+          onClick={emptyWithDefinition ? (e) => e.preventDefault() : undefined}
+          onChange={onToggle}
+          {...tip.triggerProps}
+        />
+        {altLabel ? (
+          // One flex item: the name, and the alternate label that matched on its own line.
+          <span>
+            {named}{" "}
+            <span class="filter-options__alt-label">
+              Matches: <MatchedText text={altLabel} term={highlight} />
+            </span>
           </span>
-        </span>
-      ) : (
-        named
-      )}
-      {countNode && (
-        <span class="filter-options__count-slot">
-          {countTooltip ? (
-            <Tooltip text={countTooltip}>{countNode}</Tooltip>
-          ) : (
-            countNode
-          )}
-        </span>
-      )}
-    </label>
+        ) : (
+          named
+        )}
+        {countNode && (
+          <span class="filter-options__count-slot">
+            {countTooltip ? (
+              <Tooltip text={countTooltip}>{countNode}</Tooltip>
+            ) : (
+              countNode
+            )}
+          </span>
+        )}
+      </label>
+      {tip.description}
+    </>
   );
 }

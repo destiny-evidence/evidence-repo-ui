@@ -39,12 +39,13 @@
   border: 1px solid var(--color-accent);
 }
 
-.filter-actions__btn--apply:hover:not(:disabled) {
+.filter-actions__btn--apply:hover:not([aria-disabled="true"]) {
   background: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
 }
 
-.filter-actions__btn:disabled {
+.filter-actions__btn:disabled,
+.filter-actions__btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }

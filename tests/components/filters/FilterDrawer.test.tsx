@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, fireEvent, cleanup } from "@testing-library/preact";
+import { act, render, screen, fireEvent, cleanup, within } from "@testing-library/preact";
 
 // Module-level mock so FilterDrawer's internal facet-count fetch is inert
 // across the suite; individual tests set the return when they care.
@@ -156,17 +156,21 @@ describe("FilterDrawer", () => {
     ).toBeNull();
   });
 
-  test("opens with Show results disabled when nothing is selected", () => {
-    renderDrawer();
+  test("opens with Show results disabled but focusable, and a click does nothing", () => {
+    const onApply = vi.fn();
+    renderDrawer({ onApply });
     const apply = screen.getByRole("button", { name: "Show results" });
-    expect((apply as HTMLButtonElement).disabled).toBe(true);
+    expect(apply).toHaveAttribute("aria-disabled", "true");
+    expect(apply).not.toBeDisabled();
+    fireEvent.click(apply);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   test("toggling a concept enables Show results", () => {
     renderDrawer();
     fireEvent.click(screen.getByLabelText("Journal Article"));
     const apply = screen.getByRole("button", { name: "Show results" });
-    expect((apply as HTMLButtonElement).disabled).toBe(false);
+    expect(apply).not.toHaveAttribute("aria-disabled");
   });
 
   test("Show results fires onApply with one OR-group per scheme", () => {
@@ -213,10 +217,7 @@ describe("FilterDrawer", () => {
       (screen.getByLabelText("Journal Article") as HTMLInputElement).checked,
     ).toBe(false);
     // Update Results re-greys because the draft is back to equal-to-applied.
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     // And Reset does not bubble out to Cancel.
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -231,10 +232,26 @@ describe("FilterDrawer", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  test("Escape key fires onCancel", () => {
+  test("opens its dialog with showModal()", () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    renderDrawer();
+    expect(showModal.mock.contexts).toEqual([
+      screen.getByRole("dialog", { name: "Refine the evidence" }),
+    ]);
+    showModal.mockRestore();
+  });
+
+  test("screen readers don't announce its panel as a sidebar", () => {
+    renderDrawer();
+    // jsdom takes any header for the page's own, even inside a <section>, so that is checked in a browser.
+    expect(within(screen.getByRole("dialog")).queryByRole("complementary")).toBeNull();
+  });
+
+  test("closing the dialog with Escape fires onCancel", () => {
     const onCancel = vi.fn();
     renderDrawer({ onCancel });
-    fireEvent.keyDown(window, { key: "Escape" });
+    // Escape reaches a modal dialog as a cancel event, which jsdom doesn't send.
+    fireEvent(screen.getByRole("dialog"), new Event("cancel", { cancelable: true }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -247,28 +264,13 @@ describe("FilterDrawer", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
-  test("focus lands on the dialog panel when opened", () => {
-    const { container } = renderDrawer();
-    const panel = container.querySelector(".filter-drawer__panel");
-    expect(panel).not.toBeNull();
-    expect(document.activeElement).toBe(panel);
-  });
-
-  test("returns focus to the previously-focused element on close", () => {
-    document.body.innerHTML = '<button id="trigger">open</button>';
-    const trigger = document.getElementById("trigger") as HTMLButtonElement;
-    trigger.focus();
-    expect(document.activeElement).toBe(trigger);
-
+  test("closes its dialog when the drawer closes, so the browser returns focus", () => {
+    const close = vi.spyOn(HTMLDialogElement.prototype, "close");
     const { rerender } = renderDrawer();
-    expect(document.activeElement).not.toBe(trigger);
-
+    const dialog = screen.getByRole("dialog");
     rerender({ open: false });
-    expect(document.activeElement).toBe(trigger);
-
-    // Tidy up so the next test starts with a fresh body.
-    cleanup();
-    document.body.innerHTML = "";
+    expect(close.mock.contexts).toEqual([dialog]);
+    close.mockRestore();
   });
 
   test("locks body scroll while open and restores prior value on close", () => {
@@ -289,10 +291,7 @@ describe("FilterDrawer", () => {
       (screen.getByLabelText("Educational Outcomes and Learning") as HTMLInputElement)
         .checked,
     ).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("toggling away from a hydrated selection enables Show results", () => {
@@ -301,10 +300,7 @@ describe("FilterDrawer", () => {
       appliedConceptFilters: [[URI_LEARNING]],
     });
     fireEvent.click(screen.getByLabelText("Educational Outcomes and Learning"));
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+    expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
   });
 
   test("renders facet counts on schemes that have no selection", () => {
@@ -453,10 +449,7 @@ describe("FilterDrawer", () => {
         (screen.getByLabelText("Germany") as HTMLInputElement).checked,
       ).toBe(true);
       // No change vs applied → Show results stays disabled.
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("Reset clears both scheme and country drafts", () => {
@@ -506,19 +499,13 @@ describe("FilterDrawer", () => {
       expect(startYearInput().value).toBe("2010");
       expect(endYearInput().value).toBe("2020");
       // Hydrated draft equals applied → Show results stays disabled.
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("editing a year enables Show results", () => {
       renderDrawer({ schemes: [] });
       fireEvent.input(startYearInput(), { target: { value: "1990" } });
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(false);
+      expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
     });
 
     test("applying a one-sided range emits undefined for the missing side", () => {
@@ -545,10 +532,7 @@ describe("FilterDrawer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /start year must not exceed end year/i,
       );
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("non-numeric end year flags an error and blocks Show results", () => {
@@ -558,10 +542,7 @@ describe("FilterDrawer", () => {
       expect(screen.getByRole("alert")).toHaveTextContent(
         /end year must be a 4-digit number/i,
       );
-      expect(
-        (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement)
-          .disabled,
-      ).toBe(true);
+      expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
     });
 
     test("Reset clears year inputs alongside facet drafts", () => {
@@ -757,9 +738,7 @@ describe("World Bank income group filter integration", () => {
       expandOnMountFilters: ["wbIncomeGroup"],
     });
     expect((screen.getByLabelText(/^Low income/) as HTMLInputElement).checked).toBe(true);
-    expect(
-      (screen.getByRole("button", { name: "Show results" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Show results" })).toHaveAttribute("aria-disabled", "true");
   });
 
   test("Reset all clears the income group draft along with the others", () => {
@@ -893,17 +872,15 @@ describe("FilterDrawer search", () => {
     expect(documentTypeCard()).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("Escape clears the search first, then closes the drawer", () => {
-    const onCancel = vi.fn();
-    const { container } = renderDrawer({ onCancel });
+  test("the first Escape clears the search, the second is left for the drawer", () => {
+    const { container } = renderDrawer();
     searchFilters("journal");
     const box = filterSearchBox();
-    fireEvent.keyDown(box, { key: "Escape" });
+    // A prevented Escape never becomes the dialog's close request.
+    expect(fireEvent.keyDown(box, { key: "Escape" })).toBe(false);
     expect(box).toHaveValue("");
     expect(cardTitles(container)).toHaveLength(5);
-    expect(onCancel).not.toHaveBeenCalled();
-    fireEvent.keyDown(box, { key: "Escape" });
-    expect(onCancel).toHaveBeenCalledOnce();
+    expect(fireEvent.keyDown(box, { key: "Escape" })).toBe(true);
   });
 
   test("finds countries by name, ignoring case and surrounding spaces", () => {
@@ -962,7 +939,7 @@ describe("FilterDrawer search", () => {
     expect(start).toBeVisible();
     expect(cardTitles(container)).toEqual(["Publication year", "Country"]);
     expect(screen.getByLabelText(/^Kenya/)).toBeChecked();
-    expect(screen.getByRole("button", { name: "Show results" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Show results" })).not.toHaveAttribute("aria-disabled");
     act(() => filterSearchBox().focus());
     expect(cardTitles(container)).toEqual(["Country"]);
   });
