@@ -28,7 +28,7 @@ export function RefineButton({
       onClick={disabled ? undefined : onClick}
       {...tip.triggerProps}
     >
-      {/* Always inside the button, so toggling `disabled` doesn't remount it and drop focus.
+      {/* Always inside the button, so toggling `disabled` doesn't remount the button and drop focus.
           The body carries the padding, so the whole button is the hover target. */}
       <Tooltip text={reason} open={tip.open}>
         <span class="refine-btn__body">
