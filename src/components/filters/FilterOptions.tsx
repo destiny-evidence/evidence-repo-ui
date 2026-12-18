@@ -1,5 +1,4 @@
-import { useId, useState } from "preact/hooks";
-import { AccessibleDescription } from "@/components/common/AccessibleDescription";
+import { useState } from "preact/hooks";
 import { Tooltip } from "../common/Tooltip";
 import { useKeyboardTooltip } from "@/hooks/useKeyboardTooltip";
 import { MatchedText } from "./MatchedText";
@@ -73,18 +72,17 @@ export function FilterOptionRow({
   const isEmpty = count === 0 && !checked && !everSelected;
   // An empty row with a definition stays focusable, so keyboard users can read it.
   const emptyWithDefinition = isEmpty && !!labelTooltip;
-  const [tipOpen, tipHandlers] = useKeyboardTooltip();
-  const descriptionId = useId();
   const hasCount = count !== undefined && count > 0;
   // The checkbox is the row's only Tab stop, so its focus shows every note.
   const focusTip = [labelTooltip, hasCount ? countTooltip : undefined]
     .filter(Boolean)
     .join(" ");
+  const tip = useKeyboardTooltip(focusTip);
   const rowClass = `filter-options__row${
     isEmpty ? " filter-options__row--empty" : ""
   }`;
   const named = (
-    <Tooltip text={tipOpen ? focusTip : labelTooltip} open={tipOpen}>
+    <Tooltip text={tip.open ? focusTip : labelTooltip} open={tip.open}>
       <span
         class={`filter-options__label${
           labelTooltip ? " filter-options__label--has-tooltip" : ""
@@ -116,8 +114,7 @@ export function FilterOptionRow({
           aria-disabled={emptyWithDefinition ? "true" : undefined}
           onClick={emptyWithDefinition ? (e) => e.preventDefault() : undefined}
           onChange={onToggle}
-          aria-describedby={focusTip ? descriptionId : undefined}
-          {...tipHandlers}
+          {...tip.triggerProps}
         />
         {altLabel ? (
           // One flex item: the name, and the alternate label that matched on its own line.
@@ -140,7 +137,7 @@ export function FilterOptionRow({
           </span>
         )}
       </label>
-      {focusTip && <AccessibleDescription id={descriptionId} text={focusTip} />}
+      {tip.description}
     </>
   );
 }

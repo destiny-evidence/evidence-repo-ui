@@ -43,7 +43,7 @@ function TooltipTrigger({
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
-  const [focused, focusHandlers] = useKeyboardTooltip();
+  const { open: focused, triggerProps } = useKeyboardTooltip();
   const [dismissed, setDismissed] = useState(false);
   const wanted = hovered || focused || open;
   // A dismissal lasts until hover, focus and `open` have all ended.
@@ -106,8 +106,8 @@ function TooltipTrigger({
       data-tooltip={text}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onFocusCapture={focusHandlers.onFocus}
-      onBlurCapture={focusHandlers.onBlur}
+      onFocusCapture={triggerProps.onFocus}
+      onBlurCapture={triggerProps.onBlur}
     >
       {children}
       {shown && (
