@@ -12,6 +12,7 @@ import { ResourcesMenu } from "./ResourcesMenu";
 import { VisualiseNavMenu } from "./VisualiseNavMenu";
 import { SiteFrame } from "./SiteFrame";
 import { URL_CHANGE_EVENT } from "@/services/navigation";
+import { MAINTENANCE_EVENT } from "@/api/client";
 import { FEEDBACK_FORM_URL } from "@/config";
 import { VISUALISE_VIEWS, enabledViews } from "@/components/visualise/visualiseViews";
 import "./AppShell.css";
@@ -30,6 +31,16 @@ function usePathname(): string {
   return pathname;
 }
 
+function useMaintenance(): boolean {
+  const [maintenance, setMaintenance] = useState(false);
+  useEffect(() => {
+    const onMaintenance = () => setMaintenance(true);
+    window.addEventListener(MAINTENANCE_EVENT, onMaintenance);
+    return () => window.removeEventListener(MAINTENANCE_EVENT, onMaintenance);
+  }, []);
+  return maintenance;
+}
+
 interface AppShellProps {
   children: ComponentChildren;
 }
@@ -38,6 +49,7 @@ export function AppShell({ children }: AppShellProps) {
   const { username, logout } = useAuth();
   const community = useCommunity();
   const pathname = usePathname();
+  const maintenance = useMaintenance();
   const searchActive =
     community != null &&
     (pathname === `/${community.slug}` ||
@@ -162,7 +174,19 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </div>
       </header>
-      <main class="app-main">{children}</main>
+      <main class="app-main">
+        {maintenance ? (
+          <div class="app-maintenance">
+            <h1>We’re down for scheduled maintenance</h1>
+            <p>
+              Search and records are temporarily unavailable. Reload this page
+              later to try again.
+            </p>
+          </div>
+        ) : (
+          children
+        )}
+      </main>
     </SiteFrame>
   );
 }

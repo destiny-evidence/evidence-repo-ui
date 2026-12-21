@@ -179,6 +179,10 @@
   padding-bottom: 64px;
 }
 
+.app-maintenance {
+  padding: var(--spacing-xl);
+}
+
 /* ── Narrow-screen menu ──────────────────────────────────────── */
 /* Wide screens lay the menu's contents straight into the header; the toggle
    only shows below the breakpoint. */
