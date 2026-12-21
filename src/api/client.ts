@@ -1,6 +1,8 @@
 import { API_BASE } from "@/config";
 import { keycloak } from "@/auth/keycloak";
 
+export const MAINTENANCE_EVENT = "repositorymaintenance";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -41,6 +43,10 @@ async function request<T>(
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
+    // The API's own 503s are retryable errors; only the maintenance page marks its responses.
+    if (response.status === 503 && error.maintenance === true) {
+      window.dispatchEvent(new Event(MAINTENANCE_EVENT));
+    }
     throw new ApiError(
       response.status,
       error.detail || `Request failed: ${response.status}`,

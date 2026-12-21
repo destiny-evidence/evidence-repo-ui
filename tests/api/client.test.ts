@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterAll } from "vitest";
-import { api } from "@/api/client";
+import { api, MAINTENANCE_EVENT } from "@/api/client";
 import { keycloak } from "@/auth/keycloak";
 
 const fetchMock = vi.fn();
@@ -51,6 +51,33 @@ describe("api client", () => {
       name: "ApiError",
       status: 403,
     });
+  });
+
+  test("signals maintenance when the maintenance page answers", async () => {
+    const onMaintenance = vi.fn();
+    window.addEventListener(MAINTENANCE_EVENT, onMaintenance);
+    fetchMock.mockResolvedValue(
+      jsonResponse({ detail: "Down for maintenance.", maintenance: true }, 503),
+    );
+    await expect(api.get("/v1/references/")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 503,
+    });
+    window.removeEventListener(MAINTENANCE_EVENT, onMaintenance);
+    expect(onMaintenance).toHaveBeenCalledTimes(1);
+  });
+
+  test("doesn't signal maintenance for the API's own 503s", async () => {
+    const onMaintenance = vi.fn();
+    window.addEventListener(MAINTENANCE_EVENT, onMaintenance);
+    fetchMock.mockResolvedValue(
+      jsonResponse({ detail: "Could not enqueue export job; please retry." }, 503),
+    );
+    await expect(api.get("/v1/references/")).rejects.toMatchObject({
+      status: 503,
+    });
+    window.removeEventListener(MAINTENANCE_EVENT, onMaintenance);
+    expect(onMaintenance).not.toHaveBeenCalled();
   });
 
   test("redirects to login when token refresh fails", async () => {
