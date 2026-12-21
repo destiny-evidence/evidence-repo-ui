@@ -177,11 +177,20 @@ export function AppShell({ children }: AppShellProps) {
       <main class="app-main">
         {maintenance ? (
           <div class="app-maintenance">
-            <h1>We’re down for scheduled maintenance</h1>
-            <p>
-              Search and records are temporarily unavailable. Reload this page
-              later to try again.
+            <h1 class="app-maintenance__title">
+              We’re down for scheduled maintenance
+            </h1>
+            <p class="app-maintenance__text">
+              Search and records are temporarily unavailable. This address will
+              work again once we’re back, so you can reload it later.
             </p>
+            <button
+              type="button"
+              class="app-maintenance__retry"
+              onClick={() => location.reload()}
+            >
+              Try again
+            </button>
           </div>
         ) : (
           children
