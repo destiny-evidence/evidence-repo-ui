@@ -179,42 +179,6 @@
   padding-bottom: 64px;
 }
 
-/* Matches the standalone maintenance page served while the API is down. */
-.app-maintenance {
-  width: min(35rem, 100%);
-  margin: clamp(3rem, 16vh, 12rem) auto;
-  padding: 0 var(--spacing-xl);
-}
-
-.app-maintenance__title {
-  margin: 0 0 1.25rem;
-  font: normal clamp(2.3rem, 7vw, 3.5rem) / 1.08 var(--font-display);
-  letter-spacing: -0.035em;
-  text-wrap: balance;
-}
-
-.app-maintenance__text {
-  margin: 0 0 var(--spacing-lg);
-  max-width: 45ch;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-lg);
-  line-height: 1.6;
-}
-
-.app-maintenance__retry {
-  padding: 0.65rem 1.2rem;
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.app-maintenance__retry:hover {
-  background: var(--color-accent-hover);
-}
-
 /* ── Narrow-screen menu ──────────────────────────────────────── */
 /* Wide screens lay the menu's contents straight into the header; the toggle
    only shows below the breakpoint. */

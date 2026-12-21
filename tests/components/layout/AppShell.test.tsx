@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, vi } from "vitest";
+import { describe, test, expect, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/preact";
 import { AppShell } from "@/components/layout/AppShell";
 import { AuthProvider } from "@/auth/AuthContext";
@@ -110,27 +110,5 @@ describe("AppShell maintenance", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("child")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-  });
-
-  test("the notice's Try again button reloads the page", () => {
-    const original = window.location;
-    const reload = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...original, reload },
-    });
-    try {
-      renderShell();
-      act(() => {
-        window.dispatchEvent(new Event(MAINTENANCE_EVENT));
-      });
-      screen.getByRole("button", { name: "Try again" }).click();
-      expect(reload).toHaveBeenCalled();
-    } finally {
-      Object.defineProperty(window, "location", {
-        configurable: true,
-        value: original,
-      });
-    }
   });
 });

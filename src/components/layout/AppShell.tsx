@@ -11,6 +11,7 @@ import { CommunityName } from "@/components/common/CommunityName";
 import { ResourcesMenu } from "./ResourcesMenu";
 import { VisualiseNavMenu } from "./VisualiseNavMenu";
 import { SiteFrame } from "./SiteFrame";
+import { MaintenanceNotice } from "./MaintenanceNotice";
 import { URL_CHANGE_EVENT } from "@/services/navigation";
 import { MAINTENANCE_EVENT } from "@/api/client";
 import { FEEDBACK_FORM_URL } from "@/config";
@@ -175,26 +176,7 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
       <main class="app-main">
-        {maintenance ? (
-          <div class="app-maintenance">
-            <h1 class="app-maintenance__title">
-              We’re down for scheduled maintenance
-            </h1>
-            <p class="app-maintenance__text">
-              Search and records are temporarily unavailable. This address will
-              work again once we’re back, so you can reload it later.
-            </p>
-            <button
-              type="button"
-              class="app-maintenance__retry"
-              onClick={() => location.reload()}
-            >
-              Try again
-            </button>
-          </div>
-        ) : (
-          children
-        )}
+        {maintenance ? <MaintenanceNotice /> : children}
       </main>
     </SiteFrame>
   );
