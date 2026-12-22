@@ -175,13 +175,13 @@ variable "destiny_context_url" {
 variable "gpd_vocabulary_url" {
   description = "URL of the GPD community's published SKOS vocabulary (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/1.1/vocabulary.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/2.0/vocabulary.jsonld"
 }
 
 variable "gpd_context_url" {
   description = "URL of the GPD community's JSON-LD @context (.jsonld)"
   type        = string
-  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/1.1/context.jsonld"
+  default     = "https://vocab.evidence-repository.org/published/01a230d6-4550-7689-b3f2-23767e41b9f5/2.0/context.jsonld"
 }
 
 variable "esea_extra_vocabulary_ids" {
